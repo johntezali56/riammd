@@ -21,7 +21,7 @@ const settings = {
 
   // ── Behaviour ────────────────────────────────────────────────────────────
   prefix:      process.env.PREFIX       || '.',
-  timezone:    process.env.TIMEZONE     || 'Africa/Accra',
+  timezone:    process.env.TIMEZONE     || 'Africa/Nairobi',
   commandMode: process.env.COMMAND_MODE || 'public',   // 'public' or 'private'
 
   // ── Auto Features ────────────────────────────────────────────────────────
