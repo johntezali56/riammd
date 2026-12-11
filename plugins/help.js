@@ -186,7 +186,7 @@ async function helpCommand(sock, chatId, message, _, subCategory) {
             try {
                 const opts = {
                     text:        catText,
-                    footer:      '© Queen Riam',
+                    footer:      '© Riam-md',
                     buttons:     [{ id: '.help', text: getLang(sock).help_back_btn }],
                 };
                 if (menuImage) opts.image = menuImage;
@@ -213,7 +213,7 @@ async function helpCommand(sock, chatId, message, _, subCategory) {
 
             const opts = {
                 text:        menuText,
-                footer:      '© Queen Riam',
+                footer:      '© Riam-md',
                 buttons,
             };
             if (menuImage) opts.image = menuImage;
