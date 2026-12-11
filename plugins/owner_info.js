@@ -7,7 +7,7 @@ bot({
 }, async (sock, chatId, message) => {
   try {
     await sock.sendMessage(chatId, { react: { text: '👑', key: message.key } });
-    const ownerName = 'Hector Manuel Riam-md';
+    const ownerName = 'Riam';
     const ownerNumber = '254716637803';
     const botProject = 'KANGO-XMD';
     const userJid = message.key.participant || message.key.remoteJid;
