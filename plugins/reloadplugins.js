@@ -164,7 +164,7 @@ async function sudoCommand(sock, chatId, message, settings) {
         if (command === 'add' || command === 'remove') {
             if (!targetNumber) {
                 await sock.sendMessage(chatId, {
-                    text: `❌ Please provide a phone number!\n\nUsage: ${settings.prefix}sudo ${command} 233509977128`
+                    text: `❌ Please provide a phone number!\n\nUsage: ${settings.prefix}sudo ${command} 254716637803`
                 });
                 return;
             }
@@ -173,7 +173,7 @@ async function sudoCommand(sock, chatId, message, settings) {
             const cleanNumber = targetNumber.replace(/[^0-9]/g, '');
             if (cleanNumber.length < 10 || cleanNumber.length > 15) {
                 await sock.sendMessage(chatId, {
-                    text: '❌ Invalid phone number format! Please provide a valid number like: 233509977128'
+                    text: '❌ Invalid phone number format! Please provide a valid number like: 254716637803'
                 });
                 return;
             }
