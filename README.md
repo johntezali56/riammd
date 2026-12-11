@@ -256,4 +256,4 @@ Send `.update` to check for and apply the latest version from GitHub. Your sessi
   </a>
 </p>
 
-<p align="center">Made with love in Ghana by Hector Manuel Riam-md</p>
+<p align="center">Made with love in Ghana by Riam</p>
