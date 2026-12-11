@@ -43,7 +43,7 @@ function askForPhoneNumber(prompt) {
 }
 
 function normalizePhoneNumber(value) {
-    return String(value || '').replace(/\\D/g, '');
+    return String(value || '').replace(/\D/g, '');
 }
 
 async function getPairingNumber() {
@@ -73,12 +73,12 @@ async function requestPairingCode(socket, phoneNumber) {
             pairingCode?.match(/.{1,4}/g)?.join('-') || pairingCode;
 
         console.log(
-            chalk.green.bold('\\nYour pairing code: ') +
+            chalk.green.bold('\nYour pairing code: ') +
             chalk.white.bgBlue.bold(` ${formattedCode} `)
         );
         console.log(
             chalk.yellow(
-                'Open WhatsApp > Linked Devices > Link a Device > Link with phone number.\\n'
+                'Open WhatsApp > Linked Devices > Link a Device > Link with phone number.\n'
             )
         );
     } catch (error) {
@@ -105,32 +105,40 @@ function getDisconnectStatus(error) {
     return new Boom(error).output.statusCode;
 }
 
-function handleMessages(socket, update) {
+async function handleMessages(socket, update) {
     const messages = update.messages || [];
+    const shouldViewStatus =
+        settings.autoViewStatus === true ||
+        process.env.AUTO_VIEW_STATUS === 'true';
 
-    return messages.reduce(async (previous, message) => {
-        await previous;
+    const regularMessages = [];
 
-        if (!message?.message) return;
+    for (const message of messages) {
+        if (!message?.message) continue;
 
         const isStatusMessage =
             message.key?.remoteJid === 'status@broadcast';
 
-        const shouldViewStatus =
-            settings.autoViewStatus === true ||
-            process.env.AUTO_VIEW_STATUS === 'true';
-
         if (isStatusMessage && shouldViewStatus) {
             await socket.readMessages([message.key]);
-            return;
+            continue;
         }
 
-        if (typeof mainHandler === 'function') {
-            await mainHandler(socket, update);
-        } else if (typeof mainHandler.handleMessages === 'function') {
-            await mainHandler.handleMessages(socket, update);
-        }
-    }, Promise.resolve());
+        regularMessages.push(message);
+    }
+
+    if (regularMessages.length === 0) return;
+
+    const filteredUpdate = {
+        ...update,
+        messages: regularMessages,
+    };
+
+    if (typeof mainHandler === 'function') {
+        await mainHandler(socket, filteredUpdate);
+    } else if (typeof mainHandler.handleMessages === 'function') {
+        await mainHandler.handleMessages(socket, filteredUpdate);
+    }
 }
 
 async function handleConnectionUpdate(socket, update) {
@@ -162,11 +170,11 @@ async function handleConnectionUpdate(socket, update) {
     }
 
     if (connection === 'open') {
-        console.log(chalk.green.bold('\\nQueen Riam connected successfully.'));
+        console.log(chalk.green.bold('\nQueen Riam connected successfully.'));
 
         const botJid = jidNormalizedUser(socket.user.id);
         const welcomeMessage =
-            `👑 *${settings.botName || 'Queen Riam'}* is online!\\n> Prefix: ${settings.prefix || '.'}`;
+            `👑 *${settings.botName || 'Queen Riam'}* is online!\n> Prefix: ${settings.prefix || '.'}`;
 
         try {
             await socket.sendMessage(botJid, { text: welcomeMessage });
@@ -268,7 +276,7 @@ async function shutdown(signal) {
     if (shuttingDown) return;
     shuttingDown = true;
 
-    console.log(chalk.yellow(`\\nReceived ${signal}. Shutting down...`));
+    console.log(chalk.yellow(`\nReceived ${signal}. Shutting down...`));
 
     if (reconnectTimer) {
         clearTimeout(reconnectTimer);
