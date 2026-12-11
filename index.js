@@ -2,115 +2,294 @@
 
 require('dotenv').config();
 
+const path = require('path');
+const readline = require('readline');
 const pino = require('pino');
+const chalk = require('chalk');
+const NodeCache = require('node-cache');
+const { Boom } = require('@hapi/boom');
 const {
     default: makeWASocket,
-    Browsers,
+    useMultiFileAuthState,
+    DisconnectReason,
+    fetchLatestBaileysVersion,
     makeCacheableSignalKeyStore,
+    jidNormalizedUser,
 } = require('@whiskeysockets/baileys');
 
 const settings = require('./settings');
-const pluginLoader = require('./lib/pluginLoader');
-const sessionManager = require('./lib/sessionManager');
-const { patchSocket } = require('./lib/messageQueue');
-const { startHealthServer, setWhatsAppStatus } = require('./lib/healthServer');
+const mainHandler = require('./main');
 
 const logger = pino({ level: process.env.LOG_LEVEL || 'silent' });
-let healthServer;
+const retryCounterCache = new NodeCache();
+const sessionDirectory = path.join(__dirname, 'session');
+
+let activeSocket;
+let reconnectTimer;
 let shuttingDown = false;
 
-/**
- * Build a WhatsApp socket for one saved account.
- * sessionManager calls this helper when creating or restoring a session.
- */
-global.createSocket = function createSocket(version, authState) {
-    return makeWASocket({
-        version,
-        auth: {
-            creds: authState.creds,
-            keys: makeCacheableSignalKeyStore(authState.keys, logger),
-        },
-        logger,
-        browser: Browsers.ubuntu('Chrome'),
-        printQRInTerminal: false,
-        markOnlineOnConnect: false,
-        syncFullHistory: false,
-        generateHighQualityLinkPreview: true,
+function askForPhoneNumber(prompt) {
+    const terminal = readline.createInterface({
+        input: process.stdin,
+        output: process.stdout,
     });
-};
 
-/**
- * Route incoming WhatsApp messages to the message handler in main.js.
- * Keeping this adapter here allows the connection layer to stay independent
- * from the command implementation.
- */
-global.attachMessageHandler = function attachMessageHandler(socket) {
-    socket.ev.on('messages.upsert', async (update) => {
-        try {
-            const messageHandler = require('./main').handleMessages;
-
-            if (typeof messageHandler !== 'function') {
-                throw new Error('main.js must export an async handleMessages function.');
-            }
-
-            for (const message of update.messages || []) {
-                await messageHandler(socket, message, update.type);
-            }
-        } catch (error) {
-            console.error('[Messages] Handler failed:', error.stack || error.message);
-        }
+    return new Promise((resolve) => {
+        terminal.question(prompt, (answer) => {
+            terminal.close();
+            resolve(answer);
+        });
     });
-};
-
-function handleProcessError(error, source) {
-    console.error(`[Process] ${source}:`, error.stack || error);
 }
 
-async function start() {
-    console.log(`Starting ${settings.botName || 'Queen Riam'}...`);
-    setWhatsAppStatus('starting');
+function normalizePhoneNumber(value) {
+    return String(value || '').replace(/\\D/g, '');
+}
 
-    healthServer = startHealthServer();
+async function getPairingNumber() {
+    let phoneNumber = normalizePhoneNumber(
+        settings.ownerNumber || process.env.PAIRING_NUMBER
+    );
 
-    pluginLoader.loadPlugins();
-
-    if (process.env.ENABLE_EXTERNAL_PLUGINS === 'true') {
-        await pluginLoader.loadExternalPlugins();
+    if (!phoneNumber) {
+        phoneNumber = normalizePhoneNumber(
+            await askForPhoneNumber(
+                chalk.cyan('Enter your WhatsApp number with country code: ')
+            )
+        );
     }
 
-    setWhatsAppStatus('connecting');
-    await sessionManager.rehydrateSessions();
+    if (!phoneNumber) {
+        throw new Error('A valid WhatsApp pairing number is required.');
+    }
 
-    console.log('[Startup] Initialization complete.');
+    return phoneNumber;
+}
+
+async function requestPairingCode(socket, phoneNumber) {
+    try {
+        const pairingCode = await socket.requestPairingCode(phoneNumber);
+        const formattedCode =
+            pairingCode?.match(/.{1,4}/g)?.join('-') || pairingCode;
+
+        console.log(
+            chalk.green.bold('\\nYour pairing code: ') +
+            chalk.white.bgBlue.bold(` ${formattedCode} `)
+        );
+        console.log(
+            chalk.yellow(
+                'Open WhatsApp > Linked Devices > Link a Device > Link with phone number.\\n'
+            )
+        );
+    } catch (error) {
+        console.error(
+            chalk.red('Could not request a pairing code:'),
+            error.message
+        );
+    }
+}
+
+function scheduleReconnect() {
+    if (shuttingDown || reconnectTimer) return;
+
+    reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        startBot().catch((error) => {
+            console.error(chalk.red('Reconnect failed:'), error);
+            scheduleReconnect();
+        });
+    }, 3000);
+}
+
+function getDisconnectStatus(error) {
+    return new Boom(error).output.statusCode;
+}
+
+function handleMessages(socket, update) {
+    const messages = update.messages || [];
+
+    return messages.reduce(async (previous, message) => {
+        await previous;
+
+        if (!message?.message) return;
+
+        const isStatusMessage =
+            message.key?.remoteJid === 'status@broadcast';
+
+        const shouldViewStatus =
+            settings.autoViewStatus === true ||
+            process.env.AUTO_VIEW_STATUS === 'true';
+
+        if (isStatusMessage && shouldViewStatus) {
+            await socket.readMessages([message.key]);
+            return;
+        }
+
+        if (typeof mainHandler === 'function') {
+            await mainHandler(socket, update);
+        } else if (typeof mainHandler.handleMessages === 'function') {
+            await mainHandler.handleMessages(socket, update);
+        }
+    }, Promise.resolve());
+}
+
+async function handleConnectionUpdate(socket, update) {
+    const { connection, lastDisconnect } = update;
+
+    if (connection === 'close') {
+        const statusCode = lastDisconnect?.error
+            ? getDisconnectStatus(lastDisconnect.error)
+            : undefined;
+        const loggedOut = statusCode === DisconnectReason.loggedOut;
+
+        console.log(
+            chalk.yellow(
+                `Connection closed (code: ${statusCode ?? 'unknown'}). Reconnecting: ${!loggedOut}`
+            )
+        );
+
+        if (loggedOut) {
+            console.error(
+                chalk.red(
+                    'This WhatsApp session was logged out. Remove the session folder and restart to pair again.'
+                )
+            );
+            return;
+        }
+
+        scheduleReconnect();
+        return;
+    }
+
+    if (connection === 'open') {
+        console.log(chalk.green.bold('\\nQueen Riam connected successfully.'));
+
+        const botJid = jidNormalizedUser(socket.user.id);
+        const welcomeMessage =
+            `👑 *${settings.botName || 'Queen Riam'}* is online!\\n> Prefix: ${settings.prefix || '.'}`;
+
+        try {
+            await socket.sendMessage(botJid, { text: welcomeMessage });
+        } catch (error) {
+            console.error(
+                chalk.yellow('Could not send the online notification:'),
+                error.message
+            );
+        }
+    }
+}
+
+function registerSocketEvents(socket, saveCredentials) {
+    socket.ev.on('creds.update', saveCredentials);
+
+    socket.ev.on('connection.update', (update) => {
+        handleConnectionUpdate(socket, update).catch((error) => {
+            console.error(chalk.red('Connection handler failed:'), error);
+        });
+    });
+
+    socket.ev.on('messages.upsert', (update) => {
+        handleMessages(socket, update).catch((error) => {
+            console.error(chalk.red('Message handler failed:'), error);
+        });
+    });
+
+    socket.ev.on('call', async (callEvents) => {
+        const antiCallEnabled =
+            settings.antiCall === true ||
+            process.env.ANTI_CALL === 'true';
+
+        if (!antiCallEnabled) return;
+
+        for (const call of callEvents) {
+            if (call.status !== 'offer') continue;
+
+            try {
+                await socket.rejectCall(call.id, call.from);
+                await socket.sendMessage(call.from, {
+                    text: 'Calls are disabled for this bot.',
+                });
+            } catch (error) {
+                console.error(chalk.red('Could not reject a call:'), error);
+            }
+        }
+    });
+
+    socket.ev.on('group-participants.update', async (update) => {
+        const groupHandler = mainHandler.handleGroupParticipantUpdate;
+
+        if (typeof groupHandler !== 'function') return;
+
+        try {
+            await groupHandler(socket, update);
+        } catch (error) {
+            console.error(
+                chalk.red('Group participant handler failed:'),
+                error
+            );
+        }
+    });
+}
+
+async function startBot() {
+    if (shuttingDown) return;
+
+    const { state, saveCreds } = await useMultiFileAuthState(sessionDirectory);
+    const { version } = await fetchLatestBaileysVersion();
+
+    const socket = makeWASocket({
+        version,
+        logger,
+        printQRInTerminal: false,
+        browser: ['Ubuntu', 'Chrome', '20.0.04'],
+        auth: {
+            creds: state.creds,
+            keys: makeCacheableSignalKeyStore(state.keys, logger),
+        },
+        msgRetryCounterCache: retryCounterCache,
+        generateHighQualityLinkPreview: true,
+    });
+
+    activeSocket = socket;
+    registerSocketEvents(socket, saveCreds);
+
+    if (!state.creds.registered) {
+        const phoneNumber = await getPairingNumber();
+
+        setTimeout(() => {
+            if (!shuttingDown && activeSocket === socket) {
+                requestPairingCode(socket, phoneNumber);
+            }
+        }, 3000);
+    }
 }
 
 async function shutdown(signal) {
     if (shuttingDown) return;
     shuttingDown = true;
 
-    console.log(`[Shutdown] Received ${signal}; saving session state...`);
-    setWhatsAppStatus('disconnected');
+    console.log(chalk.yellow(`\\nReceived ${signal}. Shutting down...`));
 
-    try {
-        await sessionManager.flushAuthSessions();
-    } catch (error) {
-        handleProcessError(error, 'Session save');
+    if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
     }
 
-    if (healthServer) {
-        await new Promise((resolve) => healthServer.close(resolve));
+    if (activeSocket) {
+        try {
+            activeSocket.end(undefined);
+        } catch (error) {
+            console.error('Error closing WhatsApp connection:', error);
+        }
     }
 
     process.exit(0);
 }
 
-process.on('SIGINT', () => shutdown('SIGINT'));
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('unhandledRejection', (error) => handleProcessError(error, 'Unhandled rejection'));
-process.on('uncaughtException', (error) => handleProcessError(error, 'Uncaught exception'));
+process.once('SIGINT', () => shutdown('SIGINT'));
+process.once('SIGTERM', () => shutdown('SIGTERM'));
 
-start().catch((error) => {
-    setWhatsAppStatus('error');
-    handleProcessError(error, 'Startup');
+startBot().catch((error) => {
+    console.error(chalk.red('Fatal startup error:'), error);
     process.exitCode = 1;
 });
