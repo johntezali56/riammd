@@ -33,7 +33,7 @@ bot({
     document: fs.readFileSync(fpath),
     mimetype: 'text/vcard',
     fileName: fname,
-    caption: 'Contacts for *' + gMeta.subject + '*\n\n©QUEEN RIAM'
+    caption: 'Contacts for *' + gMeta.subject + '*\n\n©Riam-md'
   });
   fs.unlinkSync(fpath);
   await sock.sendMessage(chatId, { react: { text: '✅', key: message.key } });
