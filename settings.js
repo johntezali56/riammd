@@ -8,9 +8,9 @@ require('dotenv').config({ override: true });
 const settings = {
   // ── Bot Identity ─────────────────────────────────────────────────────────
   botName:     process.env.BOT_NAME     || 'Riam-md',
-  botOwner:    process.env.BOT_OWNER    || 'Hector Manuel Riam-md',
+  botOwner:    process.env.BOT_OWNER    || 'Riam',
   packname:    process.env.PACK_NAME    || 'Riam-md',
-  author:      process.env.PACK_AUTHOR  || 'Hector Manuel Riam-md',
+  author:      process.env.PACK_AUTHOR  || 'Riam',
   description: 'This is a bot for managing group commands and automating tasks.',
   version:     '1.0.0',
 
