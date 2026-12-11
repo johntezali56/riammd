@@ -42,7 +42,7 @@ async function ytplayCommand(sock, chatId, query, message) {
             contextInfo: {
                 externalAdReply: {
                     title: finalTitle,
-                    body: '🎶 Powered by Queen Riam',
+                    body: '🎶 Powered by Riam-md',
                     thumbnailUrl: finalThumb,
                     sourceUrl: ytUrl,
                     mediaType: 1,
