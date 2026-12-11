@@ -60,13 +60,13 @@ async function catboxCommand(sock, chatId, message) {
             '│ → 🔗 *LINK:* ' + link + '\n' +
             '│ → ♾️ *EXPIRY:* No Expiry\n' +
             '└══════════════════\n\n' +
-            '> *POWERED BY QUEEN RIAM*';
+            '> *POWERED BY Riam-md*';
 
         if (isButtonModeOn() && sendButtons) {
             try {
                 await sendButtons(sock, chatId, {
                     text: reply,
-                    footer: '© Queen Riam',
+                    footer: '© Riam-md',
                     buttons: [
                         {
                             name: 'cta_copy',
