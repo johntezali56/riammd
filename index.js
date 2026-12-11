@@ -170,11 +170,11 @@ async function handleConnectionUpdate(socket, update) {
     }
 
     if (connection === 'open') {
-        console.log(chalk.green.bold('\nQueen Riam connected successfully.'));
+        console.log(chalk.green.bold('\nRiam-md connected successfully.'));
 
         const botJid = jidNormalizedUser(socket.user.id);
         const welcomeMessage =
-            `👑 *${settings.botName || 'Queen Riam'}* is online!\n> Prefix: ${settings.prefix || '.'}`;
+            `👑 *${settings.botName || 'Riam-md'}* is online!\n> Prefix: ${settings.prefix || '.'}`;
 
         try {
             await socket.sendMessage(botJid, { text: welcomeMessage });
