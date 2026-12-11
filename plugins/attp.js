@@ -1,64 +1,36 @@
-// Migrated from commands/attp.js
-
-const sharp = require('sharp');
-const fs = require('fs');
-const path = require('path');
-const Jimp = require('jimp');
+// Text-to-sticker using Jimp and a WebP WASM codec; no native binaries.
+const { loadFont, measureText, fonts, getWebpJimp } = require('../lib/jimp');
 const { getLang } = require('../lib/lang');
-
 async function attpCommand(sock, chatId, message) {
-    const userMessage = message.message.conversation || message.message.extendedTextMessage?.text || '';
-    const text = userMessage.split(' ').slice(1).join(' ');
-
-    if (!text) {
-        await sock.sendMessage(chatId, { text: getLang(sock).attp_no_text });
-        return;
-    }
-
-    const width = 512;
-    const height = 512;
-    const stickerPath = path.join(__dirname, './temp', `sticker-${Date.now()}.png`);
-
+    const body = message.message?.conversation || message.message?.extendedTextMessage?.text || '';
+    const text = body.split(' ').slice(1).join(' ').trim();
+    if (!text) return sock.sendMessage(chatId, { text: getLang(sock).attp_no_text });
     try {
-        const font = await Jimp.loadFont(Jimp.FONT_SANS_64_BLACK);
-        const image = new Jimp(width, height, '#FFFFFF');
-
-        const textWidth = Jimp.measureText(font, text);
-        const textHeight = Jimp.measureTextHeight(font, text, width);
-
-        const x = (width - textWidth) / 2;
-        const y = (height - textHeight) / 2;
-
-        image.print(font, x, y, text, width);
-        await image.writeAsync(stickerPath);
-
-        const stickerBuffer = await sharp(stickerPath)
-            .resize(512, 512, { fit: 'cover' })
-            .webp()
-            .toBuffer();
-
-        await sock.sendMessage(chatId, {
-            sticker: stickerBuffer,
-            mimetype: 'image/webp',
-            packname: 'My Sticker Pack', 
-            author: 'My Bot', 
-        });
-
-        fs.unlinkSync(stickerPath);
+        const Jimp = await getWebpJimp();
+        const width = 512, height = 512;
+        const font = await loadFont(fonts.SANS_64_BLACK);
+        const image = new Jimp({ width, height, color: 0xffffffff });
+        const lines = [];
+        let line = '';
+        for (const word of text.split(/\s+/)) {
+            const candidate = line ? line + ' ' + word : word;
+            if (measureText(font, candidate) > 460 && line) { lines.push(line); line = word; }
+            else line = candidate;
+        }
+        if (line) lines.push(line);
+        const visible = lines.slice(0, 5);
+        const lineHeight = font.common.lineHeight || 72;
+        const startY = Math.max(12, (height - visible.length * lineHeight) / 2);
+        visible.forEach((value, index) => image.print({
+            font, x: Math.max(8, (width - measureText(font, value)) / 2),
+            y: startY + index * lineHeight, text: value
+        }));
+        const sticker = await image.getBuffer('image/webp', { quality: 82, method: 2, lowMemory: 1 });
+        await sock.sendMessage(chatId, { sticker, mimetype: 'image/webp', packname: 'Riam-md', author: 'Riam-md' });
     } catch (error) {
-        console.error('Error generating sticker:', error);
+        console.error('[attp] Sticker generation failed:', error);
         await sock.sendMessage(chatId, { text: getLang(sock).attp_failed });
     }
 }
-
-
-
 const { bot } = require('../lib/pluginLoader');
-
-bot({
-  command: ['attp'],
-  description: 'Animated text sticker',
-  category: 'photo',
-}, async (sock, chatId, message) => {
-  await attpCommand(sock, chatId, message);
-});
+bot({ command: ['attp'], description: 'Text sticker', category: 'photo' }, async (sock, chatId, message) => attpCommand(sock, chatId, message));

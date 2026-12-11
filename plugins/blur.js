@@ -1,87 +1,24 @@
-// Migrated from commands/img-blur.js
-
+// Image blur using pure-JavaScript Jimp.
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
-const axios = require('axios');
-const sharp = require('sharp');
+const { Jimp } = require('../lib/jimp');
 const { getLang } = require('../lib/lang');
-
 async function blurCommand(sock, chatId, message, quotedMessage) {
     try {
-        // Get the image to blur
-        let imageBuffer;
-        
-        if (quotedMessage) {
-            // If replying to a message
-            if (!quotedMessage.imageMessage) {
-                await sock.sendMessage(chatId, { 
-                    text: getLang(sock).blur_no_image 
-                });
-                return;
-            }
-            
-            const quoted = {
-                message: {
-                    imageMessage: quotedMessage.imageMessage
-                }
-            };
-            
-            imageBuffer = await downloadMediaMessage(
-                quoted,
-                'buffer',
-                { },
-                { }
-            );
+        let buffer;
+        if (quotedMessage?.imageMessage) {
+            buffer = await downloadMediaMessage({ message: { imageMessage: quotedMessage.imageMessage } }, 'buffer', {}, { logger: sock.logger, reuploadRequest: sock.updateMediaMessage });
         } else if (message.message?.imageMessage) {
-            // If image is in current message
-            imageBuffer = await downloadMediaMessage(
-                message,
-                'buffer',
-                { },
-                { }
-            );
-        } else {
-            await sock.sendMessage(chatId, { 
-                text: getLang(sock).blur_no_image 
-            });
-            return;
-        }
-
-        // Resize and optimize image
-        const resizedImage = await sharp(imageBuffer)
-            .resize(800, 800, { // Resize to max 800x800
-                fit: 'inside',
-                withoutEnlargement: true
-            })
-            .jpeg({ quality: 80 }) // Convert to JPEG with 80% quality
-            .toBuffer();
-
-        // Apply blur effect directly using sharp
-        const blurredImage = await sharp(resizedImage)
-            .blur(10) // Blur radius of 10
-            .toBuffer();
-
-        // Send the blurred image
-        await sock.sendMessage(chatId, {
-            image: blurredImage,
-            caption: getLang(sock).blur_success
-        });
-
+            buffer = await downloadMediaMessage(message, 'buffer', {}, { logger: sock.logger, reuploadRequest: sock.updateMediaMessage });
+        } else return sock.sendMessage(chatId, { text: getLang(sock).blur_no_image });
+        const image = await Jimp.read(buffer);
+        const scale = Math.min(1, 800 / Math.max(image.bitmap.width, image.bitmap.height));
+        if (scale < 1) image.resize({ w: Math.max(1, Math.round(image.bitmap.width * scale)), h: Math.max(1, Math.round(image.bitmap.height * scale)) });
+        image.blur(8);
+        await sock.sendMessage(chatId, { image: await image.getBuffer('image/jpeg', { quality: 78 }), caption: getLang(sock).blur_success });
     } catch (error) {
-        console.error('Error in blur command:', error);
-        await sock.sendMessage(chatId, { 
-            text: getLang(sock).blur_failed 
-        });
+        console.error('[blur] Image processing failed:', error);
+        await sock.sendMessage(chatId, { text: getLang(sock).blur_failed });
     }
 }
-
-
-
 const { bot } = require('../lib/pluginLoader');
-
-bot({
-  command: ['blur'],
-  description: 'Blur an image',
-  category: 'photo',
-}, async (sock, chatId, message) => {
-  await blurCommand(sock, chatId, message, message.message?.extendedTextMessage?.contextInfo?.quotedMessage);
-});
+bot({ command: ['blur'], description: 'Blur an image', category: 'photo' }, async (sock, chatId, message) => blurCommand(sock, chatId, message, message.message?.extendedTextMessage?.contextInfo?.quotedMessage));
