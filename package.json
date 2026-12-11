@@ -1,5 +1,5 @@
 {
-  "name": "Queen Riam",
+  "name": "Riam-md",
   "version": "1.0.0",
   "description": "WhatsApp Bot",
   "main": "index.js",
@@ -13,7 +13,7 @@
   "keywords": [
     "whatsapp-bot"
   ],
-  "author": "Hector Manuel",
+  "author": "Hector Manuel Riam-md",
   "license": "ISC",
   "engines": {
     "node": "20.x",
