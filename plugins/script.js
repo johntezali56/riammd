@@ -20,7 +20,7 @@ async function scriptCommand(sock, chatId, message) {
         });
 
         const caption =
-            `*👑 QUEEN RIAM Repository*\n\n` +
+            `*👑 Riam-md Repository*\n\n` +
             `🔗 *Repository URL:* ${repoUrl}\n` +
             `📂 *Branch:* main\n` +
             `📦 *File:* Queen-Riam-main.zip\n\n` +
