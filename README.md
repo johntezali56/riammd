@@ -1,4 +1,4 @@
-<h1 align="center">👑 QUEEN RIAM</h1>
+<h1 align="center">👑 Riam-md</h1>
 
 <p align="center">
   <img src="https://files.catbox.moe/9yqx55.jpg" alt="Riam-md" width="300" style="border-radius: 12px;" />
@@ -21,7 +21,7 @@
 
 ## About
 
-**QUEEN RIAM** is a modern WhatsApp multi-device bot built with **Node.js** and **Baileys**. It works in both group and private chats, supports multiple languages, and lets you install extra commands instantly — no coding required.
+**Riam-md** is a modern WhatsApp multi-device bot built with **Node.js** and **Baileys**. It works in both group and private chats, supports multiple languages, and lets you install extra commands instantly — no coding required.
 
 > Please use responsibly and for educational purposes only.
 
