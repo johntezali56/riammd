@@ -1,12 +1,12 @@
 <h1 align="center">👑 QUEEN RIAM</h1>
 
 <p align="center">
-  <img src="https://files.catbox.moe/9yqx55.jpg" alt="Queen Riam" width="300" style="border-radius: 12px;" />
+  <img src="https://files.catbox.moe/9yqx55.jpg" alt="Riam-md" width="300" style="border-radius: 12px;" />
 </p>
 
 <p align="center">
   <a href="https://github.com/Dev-Kango"><img src="https://img.shields.io/badge/GitHub-DevKango-181717?style=for-the-badge&logo=github" /></a>
-  <a href="https://wa.me/233509977126"><img src="https://img.shields.io/badge/WhatsApp-Contact-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" /></a>
+  <a href="https://wa.me/254716637803"><img src="https://img.shields.io/badge/WhatsApp-Contact-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" /></a>
 </p>
 
 <p align="center">
@@ -86,7 +86,7 @@ Copy `.env.example` to `.env` and set these values:
 
 | Variable | What it is |
 |----------|------------|
-| `OWNER_NUMBER` | Your WhatsApp number with country code — no `+`. Example: `233501234567` |
+| `OWNER_NUMBER` | Your WhatsApp number with country code — no `+`. Example: `254716637803` |
 | `BOT_NAME` | What you want the bot to call itself |
 | `BOT_OWNER` | Your display name |
 | `PREFIX` | The symbol before commands. Default is `.` |
@@ -256,4 +256,4 @@ Send `.update` to check for and apply the latest version from GitHub. Your sessi
   </a>
 </p>
 
-<p align="center">Made with love in Ghana by Hector Manuel</p>
+<p align="center">Made with love in Ghana by Hector Manuel Riam-md</p>
