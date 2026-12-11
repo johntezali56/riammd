@@ -10,7 +10,6 @@ const NodeCache = require('node-cache');
 const { Boom } = require('@hapi/boom');
 const {
     default: makeWASocket,
-    useMultiFileAuthState,
     DisconnectReason,
     fetchLatestBaileysVersion,
     makeCacheableSignalKeyStore,
@@ -19,6 +18,7 @@ const {
 
 const settings = require('./settings');
 const mainHandler = require('./main');
+const { getAuthState } = require('./lib/authState');
 
 const logger = pino({ level: process.env.LOG_LEVEL || 'silent' });
 const retryCounterCache = new NodeCache();
@@ -242,7 +242,7 @@ function registerSocketEvents(socket, saveCredentials) {
 async function startBot() {
     if (shuttingDown) return;
 
-    const { state, saveCreds } = await useMultiFileAuthState(sessionDirectory);
+    const { state, saveCreds } = await getAuthState(sessionDirectory);
     const { version } = await fetchLatestBaileysVersion();
 
     const socket = makeWASocket({
