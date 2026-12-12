@@ -109,38 +109,12 @@ function getDisconnectStatus(error) {
 }
 
 async function handleMessages(socket, update) {
-    const messages = update.messages || [];
-    const shouldViewStatus =
-        settings.autoViewStatus === true ||
-        process.env.AUTO_VIEW_STATUS === 'true';
-
-    const regularMessages = [];
-
-    for (const message of messages) {
-        if (!message?.message) continue;
-
-        const isStatusMessage =
-            message.key?.remoteJid === 'status@broadcast';
-
-        if (isStatusMessage && shouldViewStatus) {
-            await socket.readMessages([message.key]);
-            continue;
-        }
-
-        regularMessages.push(message);
-    }
-
-    if (regularMessages.length === 0) return;
-
-    const filteredUpdate = {
-        ...update,
-        messages: regularMessages,
-    };
-
+    const messages = Array.isArray(update?.messages) ? update.messages : [];
+    if (!messages.length) return;
     if (typeof mainHandler === 'function') {
-        await mainHandler(socket, filteredUpdate);
+        await mainHandler(socket, { ...update, messages });
     } else if (typeof mainHandler.handleMessages === 'function') {
-        await mainHandler.handleMessages(socket, filteredUpdate);
+        await mainHandler.handleMessages(socket, { ...update, messages });
     }
 }
 
