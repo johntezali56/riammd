@@ -283,7 +283,7 @@ function resolveArmy(game, army) {
   const homeKey = () => (owned(game, owner).includes(army.from) ? army.from : owned(game, owner)[0])
 
   if (!player || !homeKey()) {
-    return { text: `💀 The army of ${tag(owner)} heading to *${dest.name}* has disbanded: it no longer controls any territories.`, mentions }
+    return { text: `💀 The army of ${tag(owner)} heading to *${dest.name}* has disbanded: it no longer againstls any territories.`, mentions }
   }
 
   const t = getTerritory(game, army.to)
@@ -333,7 +333,7 @@ function resolveArmy(game, army) {
       else if (game.players[defender].capital === army.to) game.players[defender].capital = left[0]
     }
     return {
-      text: `🏴 *${dest.name}* conquistata da ${tag(owner)} against ${who}!\n${stats}\nSurvivors: ${fmtUnits(result.attSurv)}\nBuildings lost one level.${extra}`,
+      text: `🏴 *${dest.name}* captureta da ${tag(owner)} against ${who}!\n${stats}\nSurvivors: ${fmtUnits(result.attSurv)}\nBuildings lost one level.${extra}`,
       mentions
     }
   }
@@ -355,7 +355,7 @@ const LEGACY_COUNTRY_KEYS = {
   "italia": "italy",
   "germania": "germany",
   "belgio": "belgium",
-  "countriesbassi": "netherlands",
+  "paesibassi": "netherlands",
   "lussemburgo": "luxembourg",
   "svizzera": "switzerland",
   "ungheria": "hungary",
@@ -363,8 +363,12 @@ const LEGACY_COUNTRY_KEYS = {
   "slovacchia": "slovakia",
   "polonia": "poland",
   "danimarca": "denmark",
+  "norvegia": "norway",
   "svezia": "sweden",
   "finlandia": "finland",
+  "islanda": "iceland",
+  "lettonia": "latvia",
+  "lituania": "lithuania",
   "bielorussia": "belarus",
   "ucraina": "ukraine",
   "moldavia": "moldova",
@@ -399,6 +403,7 @@ const LEGACY_COUNTRY_KEYS = {
   "brasile": "brazil",
   "cile": "chile",
   "peru": "peru",
+  "congo": "republicofthecongo",
   "nuovazelanda": "newzealand"
 }
 const LEGACY_UNIT_KEYS = { fanteria: 'infantry', cavalleria: 'cavalry', autoblindo: 'armored_car', artiglieria: 'artillery', carroarmato: 'tank', caccia: 'fighter', bombardiere: 'bomber', sottomarino: 'submarine', cacciatorpediniere: 'destroyer', incrociatore: 'cruiser', corazzata: 'battleship' }
@@ -540,7 +545,7 @@ let browserlessDownReason = ''
 
 async function renderHtml(html, width, height) {
   const key = global.browserless
-  if (!key || typeof key !== 'string') throw new Error('global.browserless non è una stringa con la chiave API')
+  if (!key || typeof key !== 'string') throw new Error('global.browserless must be an API key string')
   if (Date.now() < browserlessDownUntil) throw new Error(browserlessDownReason)
 
   const errors = []
@@ -1020,8 +1025,8 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   let sub = (tokens.shift() || '').toLowerCase()
   const commandAliases = {
     countries: 'countries', map: 'map', list: 'list', units: 'unita',
-    buildings: 'buildings', choose: 'choose', leaderboard: 'leaderboard',
-    speed: 'speed', status: 'status', troops: 'troops', armies: 'eserciti',
+    buildings: 'buildings', constructions: 'constructions', choose: 'choose', leaderboard: 'leaderboard',
+    speed: 'speed', status: 'status', troops: 'troops', armies: 'armies',
     queue: 'queue', build: 'build', recruit: 'recruit', trade: 'trade',
     move: 'move', attack: 'attack', alliance: 'alliance', accept: 'accept',
     break: 'break', war: 'war', peace: 'peace'
@@ -1057,7 +1062,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
 
   if (!sub || ['help', 'menu'].includes(sub)) return reply(helpText(p))
 
-  if (sub === 'countries' || sub === 'map') {
+  if (sub === 'map') {
     await conn.sendMessage(chat, { react: { text: '🗺️', key: m.key } }).catch(() => {})
     try {
       const map = await buildMapImage(conn, game)
@@ -1071,7 +1076,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     }
   }
 
-  if (sub === 'list') {
+  if (sub === 'list' || sub === 'countries') {
     const perPage = 25
     const pages = Math.ceil(COUNTRIES.length / perPage)
     const page = Math.min(pages, Math.max(1, parseInt(tokens[0], 10) || 1))
@@ -1096,7 +1101,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   }
 
   if (sub === 'choose') {
-    if (hasEmpire) return reply(`❌ You already have a country. Use ${p}sg status to view it.`)
+    if (hasEmpire) return reply(`❌ You already have a country. Use ${p}sup status to view it.`)
     const { country, matches } = findCountry(arg)
     if (!country) return reply(matches?.length ? `❓ Did you mean: ${matches.slice(0, 8).join(', ')}?` : `❌ Country not found. Use ${p}sup countries.`)
     const t = getTerritory(game, country.key)
@@ -1146,7 +1151,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   if (sub === 'speed') {
     if (!canAdmin) return reply('👑 Only admins can use this command.')
     const value = parseFloat(String(tokens[0] || '').replace(',', '.'))
-    if (!Number.isFinite(value) || value <= 0 || value > 1000) return reply(`❌ Use: ${p}sg speed <game hours per real minute> (now: ${game.speed})`)
+    if (!Number.isFinite(value) || value <= 0 || value > 1000) return reply(`❌ Use: ${p}sup speed <game hours per real minute> (now: ${game.speed})`)
     for (const id of Object.keys(game.players)) accrue(game, id)
     game.speed = value
     saveDB()
@@ -1163,7 +1168,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     return reply('🗑️ Game has been reset.')
   }
 
-  if (!hasEmpire) return reply(`❌ You do not own a country. Choose one with ${p}sg choose <country>`)
+  if (!hasEmpire) return reply(`❌ You do not own a country. Choose one with ${p}sup choose <country>`)
 
   if (['alliance', 'accept', 'break', 'war', 'peace'].includes(sub)) {
     if (sub === 'accept') {
@@ -1243,14 +1248,14 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     return reply(`🪖 *Your troops*\n\n${lines.join('\n\n')}`)
   }
 
-  if (sub === 'eserciti') {
+  if (sub === 'armies' || sub === 'eserciti') {
     const mine = game.armies.filter((a) => a.owner === jid)
     if (!mine.length) return reply('ℹ️ No armies are marching.')
     const lines = mine.map((a) => `#${a.id} ${fmtUnits(a.units)}\n${COUNTRY_MAP[a.from].name} → *${COUNTRY_MAP[a.to].name}* · arrives in ${formatMs(a.arriveAt - Date.now())}`)
     return reply(`🚩 *Armies on the move*\n\n${lines.join('\n\n')}`)
   }
 
-  if (sub === 'costruzioni') {
+  if (sub === 'constructions' || sub === 'costruzioni') {
     const lines = owned(game, jid).map((k) => {
       const t = getTerritory(game, k)
       const built = Object.entries(t.buildings).map(([b, l]) => `${BUILDINGS[b].name} ${l}`).join(', ') || 'no buildings'
