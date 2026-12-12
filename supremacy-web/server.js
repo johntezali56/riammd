@@ -129,6 +129,154 @@ app.get('/api/me', requireSession, async (req, res) => {
   }
 })
 
+
+const RESOURCES = ['money', 'food', 'wood', 'steel', 'oil']
+const RESOURCE_VALUE = { money: 1, food: 1.5, wood: 1.2, steel: 2.5, oil: 3 }
+const BUILDINGS = {
+  barracks: { hours: 6, cost: { money: 80, wood: 60 } },
+  workshop: { hours: 10, cost: { money: 150, wood: 80, steel: 60 } },
+  airport: { hours: 14, cost: { money: 300, steel: 150, oil: 80 } },
+  shipyard: { hours: 14, cost: { money: 300, wood: 150, steel: 120 } },
+  industry: { hours: 8, cost: { money: 200, wood: 100, steel: 50 } },
+  fortress: { hours: 12, cost: { money: 250, steel: 120 } }
+}
+const UNITS = {
+  infantry: { train: 2, req: null, cost: { money: 10, food: 5 } },
+  cavalry: { train: 4, req: ['barracks', 1], cost: { money: 25, food: 10 } },
+  armored_car: { train: 6, req: ['workshop', 1], cost: { money: 40, steel: 15, oil: 5 } },
+  artillery: { train: 8, req: ['workshop', 1], cost: { money: 60, steel: 30 } },
+  tank: { train: 12, req: ['workshop', 2], cost: { money: 100, steel: 50, oil: 20 } },
+  fighter: { train: 10, req: ['airport', 1], cost: { money: 90, steel: 30, oil: 30 } },
+  bomber: { train: 14, req: ['airport', 2], cost: { money: 150, steel: 60, oil: 40 } },
+  submarine: { train: 14, req: ['shipyard', 1], cost: { money: 140, steel: 60, oil: 40 } },
+  destroyer: { train: 12, req: ['shipyard', 1], cost: { money: 120, steel: 50, oil: 30 } },
+  cruiser: { train: 18, req: ['shipyard', 2], cost: { money: 200, steel: 90, oil: 50 } },
+  battleship: { train: 26, req: ['shipyard', 3], cost: { money: 400, steel: 180, oil: 90 } }
+}
+const LANDLOCKED = new Set(['Switzerland','Austria','Hungary','Czechia','Slovakia','Luxembourg','Belarus','Moldova','Serbia','North Macedonia','Kazakhstan','Uzbekistan','Afghanistan','Nepal','Mongolia','Mali','Bolivia','Ethiopia'])
+const normalize = value => String(value || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]/g, '')
+const countryNames = [
+'United Kingdom','Ireland','France','Spain','Portugal','Italy','Germany','Belgium','Netherlands','Luxembourg','Switzerland','Austria','Hungary','Czechia','Slovakia','Poland','Denmark','Norway','Sweden','Finland','Iceland','Estonia','Latvia','Lithuania','Belarus','Ukraine','Moldova','Romania','Bulgaria','Serbia','Croatia','Slovenia','Bosnia and Herzegovina','Montenegro','North Macedonia','Albania','Greece','Turkey','Russia','Saudi Arabia','Iraq','Iran','Syria','Israel','Egypt','Yemen','Oman','United Arab Emirates','Afghanistan','Pakistan','India','Bangladesh','Sri Lanka','Nepal','China','Japan','South Korea','North Korea','Mongolia','Kazakhstan','Uzbekistan','Thailand','Vietnam','Indonesia','Philippines','Malaysia','Myanmar','Morocco','Algeria','Tunisia','Libya','Sudan','Ethiopia','Kenya','Tanzania','Nigeria','Ghana','Ivory Coast','Senegal','Mali','Republic of the Congo','Angola','South Africa','Mozambique','Madagascar','Cameroon','Somalia','United States','Canada','Mexico','Cuba','Brazil','Argentina','Chile','Peru','Colombia','Venezuela','Bolivia','Australia','New Zealand'
+]
+const countryKey = value => normalize(value)
+const MAX_LEVEL = 3
+const BATCH = 5
+const gameDuration = (speed, hours) => (hours / speed) * 60000
+const actionLocks = new Map()
+async function withRoomLock(room, task) {
+  const prior = actionLocks.get(room) || Promise.resolve()
+  let release
+  const next = new Promise(resolve => { release = resolve })
+  actionLocks.set(room, prior.then(() => next))
+  await prior
+  try { return await task() } finally { release(); if (actionLocks.get(room) === next) actionLocks.delete(room) }
+}
+function actionError(res, status, error) { return res.status(status).json({ error }) }
+async function saveActionState(room, doc, state, res) {
+  const result = await Game.updateOne(
+    { _id: room, updatedAt: doc.updatedAt },
+    { $set: { state, updatedAt: new Date() } }
+  )
+  if (!result.modifiedCount) return actionError(res, 409, 'The campaign changed in another session. Refresh and try again.')
+  return null
+}
+app.get('/api/catalog', requireSession, (_req, res) => {
+  res.json({
+    buildings: Object.entries(BUILDINGS).map(([key, value]) => ({ key, ...value })),
+    units: Object.entries(UNITS).map(([key, value]) => ({ key, ...value })),
+    resources: RESOURCES
+  })
+})
+app.post('/api/actions/build', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const state = doc.state
+      const player = state.players?.[req.sup.user]
+      if (!player) return actionError(res, 403, 'Choose a country in WhatsApp before using browser actions.')
+      const key = countryKey(req.body?.territory)
+      const territory = state.territories?.[key]
+      if (!territory || territory.owner !== req.sup.user) return actionError(res, 403, 'You can only build in your own territory.')
+      const type = String(req.body?.building || '')
+      const rule = BUILDINGS[type]
+      if (!rule) return actionError(res, 400, 'Unknown building.')
+      if (type === 'shipyard' && LANDLOCKED.has(countryNames.find(n => countryKey(n) === key))) return actionError(res, 400, 'Shipyards require a coastal territory.')
+      territory.buildings ||= {}
+      territory.queue ||= []
+      if (territory.build) return actionError(res, 409, 'A construction is already in progress in this territory.')
+      const level = Number(territory.buildings[type] || 0) + 1
+      if (level > MAX_LEVEL) return actionError(res, 400, 'This building is already at maximum level.')
+      const cost = Object.fromEntries(Object.entries(rule.cost).map(([r,v]) => [r, v * level]))
+      const missing = Object.entries(cost).filter(([r,v]) => Number(player.res?.[r] || 0) < v)
+      if (missing.length) return actionError(res, 400, 'Insufficient resources: ' + missing.map(([r,v]) => `${r} (${Math.floor(player.res?.[r] || 0)}/${v})`).join(', '))
+      for (const [r,v] of Object.entries(cost)) player.res[r] -= v
+      const finishAt = Date.now() + gameDuration(Number(state.speed || 6), rule.hours * level)
+      territory.build = { type, level, finishAt }
+      const conflict = await saveActionState(req.sup.room, doc, state, res)
+      if (conflict) return
+      res.json({ ok: true, message: `${type} level ${level} construction started.`, finishAt, resources: player.res })
+    })
+  } catch (error) { console.error('[sup-web] build action:', error); if (!res.headersSent) actionError(res, 500, 'Could not start construction.') }
+})
+app.post('/api/actions/recruit', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const state = doc.state
+      const player = state.players?.[req.sup.user]
+      if (!player) return actionError(res, 403, 'Choose a country in WhatsApp before recruiting.')
+      const key = countryKey(req.body?.territory)
+      const territory = state.territories?.[key]
+      if (!territory || territory.owner !== req.sup.user) return actionError(res, 403, 'You can only recruit in your own territory.')
+      const unitKey = String(req.body?.unit || '')
+      const rule = UNITS[unitKey]
+      const amount = Number(req.body?.amount)
+      if (!rule || !Number.isInteger(amount) || amount < 1 || amount > 1000) return actionError(res, 400, 'Choose a valid unit and an amount from 1 to 1000.')
+      territory.buildings ||= {}
+      territory.queue ||= []
+      if (rule.req && Number(territory.buildings[rule.req[0]] || 0) < rule.req[1]) return actionError(res, 400, `${unitKey} requires ${rule.req[0]} level ${rule.req[1]} in this territory.`)
+      const cost = Object.fromEntries(Object.entries(rule.cost).map(([r,v]) => [r, v * amount]))
+      const missing = Object.entries(cost).filter(([r,v]) => Number(player.res?.[r] || 0) < v)
+      if (missing.length) return actionError(res, 400, 'Insufficient resources: ' + missing.map(([r,v]) => `${r} (${Math.floor(player.res?.[r] || 0)}/${v})`).join(', '))
+      for (const [r,v] of Object.entries(cost)) player.res[r] -= v
+      const bonusLevel = rule.req ? Number(territory.buildings[rule.req[0]] || 0) : Number(territory.buildings.barracks || 0)
+      const factor = Math.max(0.4, 1 - 0.15 * bonusLevel)
+      const hours = Math.ceil(amount / BATCH) * rule.train * factor
+      const start = Math.max(Date.now(), ...territory.queue.map(q => Number(q.finishAt) || 0))
+      const finishAt = start + gameDuration(Number(state.speed || 6), hours)
+      territory.queue.push({ unit: unitKey, n: amount, finishAt })
+      const conflict = await saveActionState(req.sup.room, doc, state, res)
+      if (conflict) return
+      res.json({ ok: true, message: `${amount} ${unitKey} training started.`, finishAt, resources: player.res })
+    })
+  } catch (error) { console.error('[sup-web] recruit action:', error); if (!res.headersSent) actionError(res, 500, 'Could not start recruitment.') }
+})
+app.post('/api/actions/trade', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const state = doc.state
+      const player = state.players?.[req.sup.user]
+      if (!player) return actionError(res, 403, 'Choose a country in WhatsApp before trading.')
+      const from = String(req.body?.from || '')
+      const to = String(req.body?.to || '')
+      const amount = Number(req.body?.amount)
+      if (!RESOURCES.includes(from) || !RESOURCES.includes(to) || from === to || !Number.isFinite(amount) || amount <= 0 || amount > 50000) return actionError(res, 400, 'Enter two different resources and a valid amount.')
+      if (Number(player.res?.[from] || 0) < amount) return actionError(res, 400, `Not enough ${from}.`)
+      const gained = Math.floor((amount * RESOURCE_VALUE[from] / RESOURCE_VALUE[to]) * 0.9)
+      if (gained < 1) return actionError(res, 400, 'Amount is too small to trade.')
+      player.res[from] -= amount
+      player.res[to] = Math.min(50000, Number(player.res[to] || 0) + gained)
+      const conflict = await saveActionState(req.sup.room, doc, state, res)
+      if (conflict) return
+      res.json({ ok: true, message: `Exchanged ${amount} ${from} for ${gained} ${to} (10% fee).`, resources: player.res })
+    })
+  } catch (error) { console.error('[sup-web] trade action:', error); if (!res.headersSent) actionError(res, 500, 'Could not complete trade.') }
+})
+
 app.get('/api/preferences', requireSession, async (req, res) => {
   res.json({ preferences: { mapLabels: true, compactNumbers: false, notifications: true } })
 })
