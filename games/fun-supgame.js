@@ -1413,6 +1413,7 @@ async function handler(conn, chat, message, args, query, context = {}) {
   const messageContent = rawMessage.extendedTextMessage || rawMessage.imageMessage || rawMessage.videoMessage || {}
   const contextInfo = messageContent.contextInfo || rawMessage.extendedTextMessage?.contextInfo || {}
   const m = {
+    ...(message || {}),
     chat,
     sender,
     key: message?.key,
