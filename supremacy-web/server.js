@@ -687,13 +687,32 @@ app.post('/api/actions/reward/claim', requireSession, async (req, res) => {
 app.get('/api/social', requireSession, async (req, res) => {
   const doc = await Game.findById(req.sup.room).lean()
   const state = doc?.state || {}
+  const playerName = user => {
+    const player = state.players?.[user]
+    return player?.capital || cleanPhone(user) || 'Unknown player'
+  }
+  const territoryCount = user => Object.values(state.territories || {}).filter(t => t?.owner === user).length
   const players = Object.entries(state.players || {}).filter(([user]) => user !== req.sup.user).map(([user, p]) => ({
-    user, capital: p.capital || null, level: Math.max(1, Number(p.level || 1))
+    id: user, user, name: playerName(user), capital: p.capital || null,
+    level: Math.max(1, Number(p.level || 1)), territories: territoryCount(user)
   }))
   const offers = (state.loanOffers || []).filter(x => x.to === req.sup.user || x.from === req.sup.user)
   const loans = (state.loans || []).filter(x => x.lender === req.sup.user || x.borrower === req.sup.user)
   const diplomacy = (state.proposals || []).filter(x => x.to === req.sup.user || x.from === req.sup.user).map(x => ({ ...x, id: x.id || sha256(`${x.from}|${x.to}|${x.type}|${x.createdAt || 0}`) }))
-  res.json({ players, offers, loans, diplomacy })
+  const namedOffers = offers.map(x => ({ ...x, fromName: playerName(x.from), toName: playerName(x.to), repayAmount: x.repayment, hours: Math.max(1, Math.ceil((Number(x.dueAt || Date.now()) - Date.now()) / 3600000)) }))
+  const namedLoans = loans.map(x => ({ ...x, from: x.lender, to: x.borrower, fromName: playerName(x.lender), toName: playerName(x.borrower), remaining: x.repayment, dueAt: x.dueAt }))
+  const wars = (state.wars || []).map(pair => ({ aName: playerName(pair[0]), bName: playerName(pair[1]) }))
+  const alliances = (state.alliances || []).map(pair => ({ aName: playerName(pair[0]), bName: playerName(pair[1]) }))
+  const targets = players.map(p => ({ id: p.id, name: p.name, territories: p.territories }))
+  res.json({
+    user: req.sup.user, players: targets, warTargets: targets, diplomacyTargets: targets,
+    incomingLoans: namedOffers.filter(x => x.to === req.sup.user && x.status === 'pending'),
+    outgoingLoans: namedOffers.filter(x => x.from === req.sup.user),
+    activeLoans: namedLoans.filter(x => x.status === 'open'),
+    loanHistory: namedLoans.filter(x => x.status !== 'open'),
+    wars, alliances,
+    proposals: diplomacy.map(x => ({ ...x, fromName: playerName(x.from) }))
+  })
 })
 app.post('/api/actions/transfer', requireSession, async (req, res) => {
   try {
