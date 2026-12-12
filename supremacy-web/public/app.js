@@ -71,9 +71,9 @@ function render(data) {
     const level = Number(profile.level || 1)
     const xp = Number(profile.xp || 0)
     const target = Number(profile.nextLevelXp || level * 250)
-    $('player-level').textContent = 'Level ' + level
-    $('player-xp').textContent = number(xp) + ' / ' + number(target) + ' XP'
-    $('xp-bar').style.width = Math.min(100, target ? xp / target * 100 : 0) + '%'
+    $('player-level').textContent = data.isOwner ? 'Level ∞' : 'Level ' + level
+    $('player-xp').textContent = data.isOwner ? '∞ XP' : number(xp) + ' / ' + number(target) + ' XP'
+    $('xp-bar').style.width = data.isOwner ? '100%' : Math.min(100, target ? xp / target * 100 : 0) + '%'
     $('objectives-list').innerHTML = (profile.objectives?.tasks || []).map(task => '<div class="objective-item"><div><strong>' + escapeHtml(task.title) + '</strong><small>' + number(task.progress) + ' / ' + number(task.target) + '</small></div><button type="button" data-objective-id="' + escapeHtml(task.id) + '" ' + (task.claimed || task.progress < task.target ? 'disabled' : '') + '>' + (task.claimed ? 'Claimed' : 'Claim reward') + '</button></div>').join('') || '<p class="muted">No objectives available.</p>'
     $('inventory-list').innerHTML = Object.entries(profile.inventory || {}).filter(([,amount]) => Number(amount) > 0).map(([item,amount]) => '<div class="inventory-item"><span>' + escapeHtml(item.replaceAll('_',' ')) + ' × ' + number(amount) + '</span><button type="button" data-use-item="' + escapeHtml(item) + '">Use</button></div>').join('') || '<p class="muted">No special items yet.</p>'
     $('claim-reward').dataset.availableAt = String(profile.rewardAvailableAt || 0)
@@ -107,7 +107,7 @@ function render(data) {
     return `<div class="territory"><span>${escapeHtml(titleCase(t.key))}</span><small>${own ? 'YOUR NATION' : t.owner ? 'OCCUPIED' : 'NEUTRAL'}</small></div>`
   }).join('') || '<p class="muted">No territories recorded yet.</p>'
   const resources = game.player?.res || {}
-  $('resources').innerHTML = ['money','food','wood','steel','oil'].map(r => `<div class="resource"><span>${r.toUpperCase()}</span><strong>${number(resources[r])}</strong></div>`).join('')
+  $('resources').innerHTML = ['money','food','wood','steel','oil'].map(r => `<div class="resource"><span>${r.toUpperCase()}</span><strong>${data.isOwner ? '∞' : number(resources[r])}</strong></div>`).join('')
   const troops = mine.reduce((all, t) => {
     for (const [unit, count] of Object.entries(t.troops || {})) all[unit] = (all[unit] || 0) + count
     return all
