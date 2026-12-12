@@ -142,11 +142,26 @@ async function startAutoPresence(socket, chatId, sessionNumber) {
             : String(config.AUTOTYPE || '').toLowerCase() === 'true'
                 ? 'composing'
                 : null;
-        if (!presence || typeof socket.sendPresenceUpdate !== 'function') return null;
-        await socket.sendPresenceUpdate(presence, chatId);
+        if (!presence) return null;
+        if (typeof socket.sendPresenceUpdate !== 'function') {
+            console.error('[presence] sendPresenceUpdate is unavailable on this Baileys socket.');
+            return null;
+        }
+        const targetJid = chatId;
+        try {
+            await socket.sendPresenceUpdate(presence, targetJid);
+            console.log('[presence] Sent ' + presence + ' to ' + targetJid);
+        } catch (error) {
+            console.error('[presence] Failed to send ' + presence + ' to ' + targetJid + ':', error.message);
+            return null;
+        }
         return async () => {
-            try { await socket.sendPresenceUpdate('paused', chatId); }
-            catch (error) { console.error('[presence] Could not stop auto presence:', error.message); }
+            try {
+                await socket.sendPresenceUpdate('paused', targetJid);
+                console.log('[presence] Paused presence for ' + targetJid);
+            } catch (error) {
+                console.error('[presence] Could not stop auto presence:', error.message);
+            }
         };
     } catch (error) {
         console.error('[presence] Could not start auto presence:', error.message);
@@ -257,7 +272,7 @@ async function handleMessages(socket, update) {
             console.error('[messages] Failed to process message:', error);
         } finally {
             if (stopPresence) {
-                await new Promise(resolve => setTimeout(resolve, 900));
+                await new Promise(resolve => setTimeout(resolve, 2500));
                 await stopPresence();
             }
         }
