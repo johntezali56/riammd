@@ -471,6 +471,113 @@ app.post('/api/actions/reward/claim', requireSession, async (req, res) => {
   } catch (error) { console.error('[sup-web] reward claim:', error); if (!res.headersSent) actionError(res, 500, 'Could not claim reward.') }
 })
 
+
+app.get('/api/social', requireSession, async (req, res) => {
+  const doc = await Game.findById(req.sup.room).lean()
+  const state = doc?.state || {}
+  const players = Object.entries(state.players || {}).filter(([user]) => user !== req.sup.user).map(([user, p]) => ({
+    user, capital: p.capital || null, level: Math.max(1, Number(p.level || 1))
+  }))
+  const offers = (state.loanOffers || []).filter(x => x.to === req.sup.user || x.from === req.sup.user)
+  const loans = (state.loans || []).filter(x => x.lender === req.sup.user || x.borrower === req.sup.user)
+  res.json({ players, offers, loans })
+})
+app.post('/api/actions/transfer', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const state = doc.state
+      const from = state.players?.[req.sup.user]
+      const targetId = String(req.body?.toUser || '')
+      const target = state.players?.[targetId]
+      const resource = String(req.body?.resource || '').toLowerCase()
+      const amount = Number(req.body?.amount)
+      if (!from || !target || targetId === req.sup.user) return actionError(res, 404, 'Select another player in this campaign.')
+      if (!RESOURCES.includes(resource) || !Number.isInteger(amount) || amount < 1 || amount > 100000000) return actionError(res, 400, 'Invalid resource or amount.')
+      if (Number(from.res?.[resource] || 0) < amount) return actionError(res, 400, 'Not enough resources to transfer.')
+      from.res[resource] -= amount
+      target.res ||= {}
+      target.res[resource] = Number(target.res[resource] || 0) + amount
+      const conflict = await saveActionState(req.sup.room, doc, state, res)
+      if (conflict) return
+      res.json({ ok: true, message: 'Resources transferred successfully.' })
+    })
+  } catch (error) { console.error('[sup-web] transfer:', error); if (!res.headersSent) actionError(res, 500, 'Could not transfer resources.') }
+})
+app.post('/api/actions/loan', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const state = doc.state
+      const lender = state.players?.[req.sup.user]
+      const targetId = String(req.body?.toUser || '')
+      const borrower = state.players?.[targetId]
+      const amount = Number(req.body?.amount)
+      const repayment = Number(req.body?.repayment)
+      const dueHours = Number(req.body?.dueHours || 24)
+      if (!lender || !borrower || targetId === req.sup.user) return actionError(res, 404, 'Select another player in this campaign.')
+      if (!Number.isInteger(amount) || amount < 1 || amount > 100000000 || !Number.isInteger(repayment) || repayment < amount || repayment > amount * 3 || !Number.isInteger(dueHours) || dueHours < 1 || dueHours > 720) return actionError(res, 400, 'Invalid loan terms. Repayment must be between 100% and 300% of the loan.')
+      if (Number(lender.res?.money || 0) < amount) return actionError(res, 400, 'You do not have enough money to offer this loan.')
+      state.loanOffers ||= []
+      state.loanOffers.push({ id: crypto.randomUUID(), from: req.sup.user, to: targetId, amount, repayment, dueAt: Date.now() + dueHours * 3600000, status: 'pending', createdAt: Date.now() })
+      const conflict = await saveActionState(req.sup.room, doc, state, res)
+      if (conflict) return
+      res.json({ ok: true, message: 'Loan offer sent. The other player must accept it.' })
+    })
+  } catch (error) { console.error('[sup-web] loan offer:', error); if (!res.headersSent) actionError(res, 500, 'Could not create loan offer.') }
+})
+app.post('/api/actions/loan/respond', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const state = doc.state
+      state.loanOffers ||= []
+      state.loans ||= []
+      const offer = state.loanOffers.find(x => x.id === String(req.body?.offerId || '') && x.to === req.sup.user && x.status === 'pending')
+      if (!offer) return actionError(res, 404, 'Pending loan offer not found.')
+      const accept = req.body?.accept === true
+      offer.status = accept ? 'accepted' : 'declined'
+      offer.respondedAt = Date.now()
+      if (accept) {
+        const lender = state.players?.[offer.from]
+        const borrower = state.players?.[offer.to]
+        if (!lender || !borrower || Number(lender.res?.money || 0) < offer.amount) return actionError(res, 409, 'The lender no longer has enough money.')
+        lender.res.money -= offer.amount
+        borrower.res ||= {}
+        borrower.res.money = Number(borrower.res.money || 0) + offer.amount
+        state.loans.push({ id: offer.id, lender: offer.from, borrower: offer.to, amount: offer.amount, repayment: offer.repayment, dueAt: offer.dueAt, status: 'open' })
+      }
+      const conflict = await saveActionState(req.sup.room, doc, state, res)
+      if (conflict) return
+      res.json({ ok: true, message: accept ? 'Loan accepted and money transferred.' : 'Loan offer declined.' })
+    })
+  } catch (error) { console.error('[sup-web] loan response:', error); if (!res.headersSent) actionError(res, 500, 'Could not respond to loan offer.') }
+})
+app.get('/api/chat', requireSession, async (req, res) => {
+  const doc = await Game.findById(req.sup.room).lean()
+  const messages = (doc?.state?.chat || []).slice(-100)
+  res.json({ messages })
+})
+app.post('/api/chat', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state?.players?.[req.sup.user]) return actionError(res, 403, 'Choose a country before using campaign chat.')
+      const message = String(req.body?.message || '').trim()
+      if (!message || message.length > 500) return actionError(res, 400, 'Message must contain 1–500 characters.')
+      doc.state.chat ||= []
+      doc.state.chat.push({ user: req.sup.user, message, at: Date.now() })
+      doc.state.chat = doc.state.chat.slice(-200)
+      const conflict = await saveActionState(req.sup.room, doc, doc.state, res)
+      if (conflict) return
+      res.json({ ok: true })
+    })
+  } catch (error) { console.error('[sup-web] chat:', error); if (!res.headersSent) actionError(res, 500, 'Could not send message.') }
+})
+
 app.get('/api/preferences', requireSession, async (req, res) => {
   res.json({ preferences: { mapLabels: true, compactNumbers: false, notifications: true } })
 })
