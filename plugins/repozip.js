@@ -15,7 +15,7 @@ try {
 
 async function githubCommand(sock, chatId, message) {
     try {
-        const res = await fetch('https://api.github.com/repos/Dev-Kango/Queen-Riam');
+        const res = await fetch('https://api.github.com/repos/johntezali56/riammd');
         if (!res.ok) throw new Error('Error fetching repository data');
         const repo = await res.json();
 
@@ -73,14 +73,14 @@ async function repoZipCommand(sock, chatId, message) {
         await sock.sendMessage(chatId, { react: { text: '⏳', key: message.key } });
         await sock.sendMessage(chatId, { text: getLang(sock).github_downloading });
 
-        const zipUrl  = 'https://github.com/Dev-Kango/Queen-Riam/archive/refs/heads/main.zip';
+        const zipUrl  = 'https://github.com/johntezali56/riammd/archive/refs/heads/main.zip';
         const response = await axios.get(zipUrl, { responseType: 'arraybuffer', timeout: 60000 });
 
         await sock.sendMessage(chatId, {
             document: Buffer.from(response.data),
             mimetype: 'application/zip',
-            fileName: 'Queen-Riam.zip',
-            caption: '📦 *Riam-md* — Source Code\n\n⭐ Star the repo: https://github.com/Dev-Kango/Queen-Riam',
+            fileName: 'riammd-main.zip',
+            caption: '📦 *Riam-md* — Source Code\n\n⭐ Star the repo: https://github.com/johntezali56/riammd',
         });
 
         await sock.sendMessage(chatId, { react: { text: '✅', key: message.key } });
