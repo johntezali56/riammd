@@ -26,7 +26,7 @@
     ['Construction','⚒','Build and upgrade infrastructure'],['Recruitment','♜','Train and manage your forces'],['Military','⚔','Move armies and manage wars'],
     ['Diplomacy','♧','Alliances and peace proposals'],['Trade & Loans','⇄','Exchange, share and lend resources'],
     ['Rewards & XP','✧','Progression, objectives and rewards'],['Campaign Chat','☷','Talk with other campaign players'],
-    ['Activity','◷','Battle and campaign reports'],['Admin Panel','♛','Owner controls and player support'],['Account','◉','Private account and browser settings']
+    ['Activity','◷','Battle and campaign reports'],['Support','✉','Request help and resources'],['Admin Panel','♛','Owner controls and player support'],['Account','◉','Private account and browser settings']
   ]
   const pages = new Map()
   const nav = sidebar.querySelector('.side-nav')
@@ -50,7 +50,7 @@
   const build=take('#build-form'), recruit=take('#recruit-form'), trade=take('#trade-form'), actionMessage=take('#action-message')
   card('Construction','Construction orders',build); card('Recruitment','Recruitment orders',recruit); card('Trade & Loans','Resource exchange',trade); add('Trade & Loans',actionMessage)
   const progressPanel=take('.action-panel:has(#player-level)'); if(progressPanel){progressPanel.classList.add('game-card');add('Rewards & XP',progressPanel)}
-  const requestPanel=take('.action-panel:has(#request-form)'); if(requestPanel){requestPanel.classList.add('game-card');add('Admin Panel',requestPanel)}
+  const requestPanel=take('.action-panel:has(#request-form)'); if(requestPanel){requestPanel.classList.add('game-card');add('Support',requestPanel)}
   const move=take('#move-form'), war=take('#war-form'), army=take('#army-list')?.parentElement, militaryMessage=take('#military-message')
   card('Military','Army movement',move); card('Military','Declare war',war); card('Military','Armies on the move',army); add('Military',militaryMessage)
   const diplomacyPanel=take('.action-panel:has(#diplomacy-form)'); if(diplomacyPanel){diplomacyPanel.classList.add('game-card');add('Diplomacy',diplomacyPanel)}
