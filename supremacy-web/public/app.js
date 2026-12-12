@@ -208,7 +208,7 @@ async function loadSocialPanel() {
 async function loadChat() {
   const data = await request('/api/chat')
   $('chat-messages').innerHTML = (data.messages || []).map(m =>
-    '<div class="chat-message ' + (m.user === currentUser ? 'mine' : '') + '"><strong>' + escapeHtml(m.user) + '</strong><p>' + escapeHtml(m.message) + '</p></div>'
+    '<div class="chat-message ' + (m.user === currentUser ? 'mine' : '') + '"><strong>' + escapeHtml(m.nation || m.user) + '</strong><p>' + escapeHtml(m.message) + '</p></div>'
   ).join('') || '<p class="muted">No campaign messages yet.</p>'
   $('chat-messages').scrollTop = $('chat-messages').scrollHeight
 }
