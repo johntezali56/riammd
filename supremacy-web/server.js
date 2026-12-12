@@ -119,8 +119,10 @@ app.post('/api/auth/register', async (req,res) => {
   if(!/^\d{10,15}$/.test(phone)) return actionError(res,400,'Enter a valid phone number with country code.')
   if(password.length<4||password.length>6) return actionError(res,400,'Password must be 4 to 6 characters.')
   if(!allowAuthAttempt('register:'+phone,6)) return actionError(res,429,'Too many registration attempts. Try again later.')
-  const invite=token ? await CampaignInvite.findOne({tokenHash:sha256(token)}).lean() : null
-  if(!invite) return actionError(res,400,'Campaign invitation is invalid or expired. Ask the group admin for the current link.')
+   const invite = token
+    ? await CampaignInvite.findOne({ tokenHash: sha256(token) }).lean()
+    : await CampaignInvite.findOne({ active: true }).sort({ _id: -1 }).lean()
+   if(!invite) return actionError(res,503,'No campaign is configured yet. Ask the game administrator to initialize the campaign in WhatsApp first.')
   if(phone===TEST_PHONE && phone!==OWNER_PHONE) {
    const prior=await Account.findOne({phone}).lean()
    const aliases=await PhoneAlias.find({phone,room:invite.room}).lean()
