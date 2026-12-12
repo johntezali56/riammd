@@ -20,7 +20,7 @@
   const top = document.createElement('header')
   top.className = 'game-topbar'
   top.innerHTML = '<button class="menu-toggle" type="button" aria-label="Open menu">☰</button><div class="top-brand"><strong>RIAM <b>· SUPREMACY 888</b></strong><small>GLOBAL STRATEGY · BUILD · CONQUER</small></div><div class="top-spacer"></div><div class="campaign-chip"><i></i><span>LIVE CAMPAIGN</span><small id="campaign-room-label">Connecting…</small></div><button class="account-toggle" type="button" aria-label="Account menu"><span class="account-avatar">♟</span><span class="account-toggle-label">ACCOUNT</span><b>⌄</b></button><div class="account-dropdown" hidden><div class="account-drop-head"><strong>Player account</strong><small id="account-user">Loading account…</small><span class="account-role">PLAYER PROFILE</span></div><button type="button" data-go="Account">◉ &nbsp; Account details</button><button type="button" data-go="Account">⚙ &nbsp; Preferences</button><button type="button" id="logout" class="logout-menu">⇥ &nbsp; Log out</button></div>'
-  const content = document.createElement('main')
+  const content = document.createElement('div')
   content.className = 'page-content'
   const pageDefs = [
     ['Home','⌂','Campaign overview'],['World Map','◎','Territories and world control'],['My Nation','⚑','National overview and resources'],
