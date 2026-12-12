@@ -45,7 +45,7 @@ async function ownerGate(sock, chatId, message, ctx) {
 }
 
 bot({
-  command: ['run-js', 'runjs'],
+  command: ['run-js', 'runjs', 'eval'],
   description: 'Run a JavaScript snippet in a restricted owner-only context',
   category: 'developer',
 }, async (sock, chatId, message, args, query, ctx) => {
@@ -70,7 +70,7 @@ bot({
     const result = vm.runInNewContext(code, sandbox, {
       timeout: 1200,
       displayErrors: true,
-      contextCodeGeneration: { strings: false, wasm: false },
+      codeGeneration: { strings: false, wasm: false },
     });
     if (result !== undefined) output.push(util.inspect(result, { depth: 3, maxArrayLength: 30 }));
     const response = output.join('\n').slice(0, 12000) || '(No output)';
@@ -178,5 +178,104 @@ bot({
     });
   } catch (error) {
     await sock.sendMessage(chatId, { text: '❌ Could not update .env: ' + error.message });
+  }
+});
+
+
+bot({
+  command: ['encrypt'],
+  description: 'Obfuscate JavaScript source (owner only)',
+  category: 'developer',
+}, async (sock, chatId, message, args, query, ctx) => {
+  if (!(await ownerGate(sock, chatId, message, ctx))) return;
+  const code = getCode(message, query);
+  if (!code) return sock.sendMessage(chatId, { text: 'Reply to JavaScript source or use .encrypt <code>.' });
+  if (code.length > 20000) return sock.sendMessage(chatId, { text: '❌ Source is too large. Maximum: 20,000 characters.' });
+
+  try {
+    const { obfuscate } = require('js-confuser');
+    const result = await obfuscate(code, { target: 'node', preset: 'high' });
+    const output = typeof result === 'string' ? result : result?.code;
+    if (!output) throw new Error('The obfuscator returned no source.');
+    await sock.sendMessage(chatId, {
+      document: Buffer.from(output, 'utf8'),
+      fileName: 'riam-obfuscated.js',
+      mimetype: 'application/javascript',
+      caption: '🔐 JavaScript obfuscation complete.',
+    });
+  } catch (error) {
+    await sock.sendMessage(chatId, { text: '❌ Encryption failed: ' + String(error.message || error).slice(0, 2500) });
+  }
+});
+
+bot({
+  command: ['run-c', 'run-c++', 'run-java'],
+  description: 'Compile and run C, C++, or Java code (owner only)',
+  category: 'developer',
+}, async (sock, chatId, message, args, query, ctx) => {
+  if (!(await ownerGate(sock, chatId, message, ctx))) return;
+  const code = getCode(message, query);
+  if (!code) return sock.sendMessage(chatId, { text: 'Reply to source code or use .run-c / .run-c++ / .run-java <code>.' });
+  if (code.length > 16000) return sock.sendMessage(chatId, { text: '❌ Source is too large. Maximum: 16,000 characters.' });
+
+  const os = require('os');
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'riam-compile-'));
+  const command = String(ctx.command || ctx.c || '').toLowerCase();
+  const isCpp = command === 'run-c++';
+  const isJava = command === 'run-java';
+  const sourcePath = path.join(tempDir, isJava ? 'Main.java' : (isCpp ? 'main.cpp' : 'main.c'));
+  const outputPath = path.join(tempDir, process.platform === 'win32' ? 'main.exe' : 'main');
+
+  try {
+    fs.writeFileSync(sourcePath, code, 'utf8');
+    if (isJava) {
+      await execFileAsync('javac', ['Main.java'], { cwd: tempDir, timeout: 15000, maxBuffer: 128 * 1024 });
+      const result = await execFileAsync('java', ['-cp', tempDir, 'Main'], { cwd: tempDir, timeout: 8000, maxBuffer: 128 * 1024 });
+      await sock.sendMessage(chatId, { text: '☕ *Java output*\n\n' + (result.stdout || result.stderr || '(No output)').slice(0, 10000) });
+    } else {
+      const compiler = isCpp ? 'g++' : 'gcc';
+      await execFileAsync(compiler, [sourcePath, '-O0', '-o', outputPath], { cwd: tempDir, timeout: 15000, maxBuffer: 128 * 1024 });
+      const result = await execFileAsync(outputPath, [], { cwd: tempDir, timeout: 8000, maxBuffer: 128 * 1024 });
+      await sock.sendMessage(chatId, { text: (isCpp ? '⚙️ *C++ output*' : '⚙️ *C output*') + '\n\n' + (result.stdout || result.stderr || '(No output)').slice(0, 10000) });
+    }
+  } catch (error) {
+    const detail = error.stderr || error.stdout || error.message || String(error);
+    await sock.sendMessage(chatId, { text: '❌ Compile/run failed: ' + String(detail).slice(0, 3500) });
+  } finally {
+    try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (_) {}
+  }
+});
+
+bot({
+  command: ['shell'],
+  description: 'Run an approved server diagnostic (owner only)',
+  category: 'developer',
+}, async (sock, chatId, message, args, query, ctx) => {
+  if (!(await ownerGate(sock, chatId, message, ctx))) return;
+  const diagnostics = {
+    pwd: ['pwd', []],
+    disk: ['df', ['-h']],
+    memory: ['free', ['-m']],
+    uptime: ['uptime', []],
+    node: ['node', ['--version']],
+    npm: ['npm', ['--version']],
+    system: ['uname', ['-a']],
+    files: ['ls', ['-lah']],
+  };
+  const key = String(query || '').trim().toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(diagnostics, key)) {
+    return sock.sendMessage(chatId, {
+      text: 'Usage: .shell <diagnostic>\n\nAvailable: ' + Object.keys(diagnostics).join(', ') +
+        '\n\nArbitrary shell commands are disabled.',
+    });
+  }
+  try {
+    const [file, commandArgs] = diagnostics[key];
+    const result = await execFileAsync(file, commandArgs, {
+      cwd: ROOT, timeout: 8000, maxBuffer: 64 * 1024, windowsHide: true,
+    });
+    await sock.sendMessage(chatId, { text: '🖥️ *' + key.toUpperCase() + '*\n\n' + (result.stdout || result.stderr || '(No output)').slice(0, 9000) });
+  } catch (error) {
+    await sock.sendMessage(chatId, { text: '❌ Diagnostic failed: ' + String(error.message || error).slice(0, 2000) });
   }
 });
