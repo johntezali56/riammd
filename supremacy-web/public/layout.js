@@ -3,7 +3,6 @@
 ;(() => {
   const app = document.getElementById('app-screen')
   if (!app || app.dataset.riamHudReady) return
-  app.dataset.riamHudReady = '1'
   const $ = id => document.getElementById(id)
   const take = selector => {
     const node = app.querySelector(selector)
@@ -110,12 +109,14 @@
   const mapScreen=document.createElement('section');mapScreen.className='hud-card hud-world-map-card';mapScreen.innerHTML='<div class="hud-card-heading"><div><small>GLOBAL THEATRE</small><h2>Interactive World Map</h2></div><span class="hud-nation-badge" id="hud-map-held">0 TERRITORIES</span></div><div class="hud-map-large"><svg viewBox="0 0 1000 480" role="img" aria-label="Tactical world map"><defs><linearGradient id="hud-ocean" x2="0" y2="1"><stop stop-color="#155078"/><stop offset="1" stop-color="#061b30"/></linearGradient><filter id="hud-map-glow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="1000" height="480" rx="14" fill="url(#hud-ocean)"/><g fill="#385a4b" stroke="#a8c59d" stroke-width="2"><path d="M72 105 121 51 203 48 246 89 220 145 177 169 161 229 111 247 75 188Z"/><path d="M201 259 245 247 275 289 265 355 227 425 198 365 184 310Z"/><path d="M410 93 456 61 520 76 555 118 532 151 490 159 463 211 426 186 400 135Z"/><path d="M450 197 503 176 548 207 564 280 530 365 488 400 451 344 429 269Z"/><path d="M566 91 629 60 704 72 761 108 811 96 882 136 865 184 809 198 764 164 708 188 667 151 617 168 580 136Z"/><path d="M763 245 811 233 856 266 842 316 796 330 760 289Z"/><path d="M855 363 913 342 953 371 936 411 887 423 855 396Z"/></g><g stroke="#d1dfc8" opacity=".5" fill="none"><path d="M121 51 161 229M203 48 111 247M410 93 503 176M520 76 488 400M566 91 667 151M704 72 708 188M811 96 809 198"/></g><g id="hud-map-pins"></g></svg><div class="hud-map-key"><span class="own">● YOUR NATION</span><span class="occupied">● OCCUPIED</span><span class="neutral">● NEUTRAL</span></div></div><div class="hud-map-selected" id="hud-map-selected">Select a territory to inspect it.</div>'
   pages.get('World Map').prepend(mapScreen)
   if(mapList)mapList.classList.add('hud-map-territory-list')
-  const mapPins=$('hud-map-pins')
+  const mapPins=mapScreen.querySelector('#hud-map-pins')
+  const mapHeld=mapScreen.querySelector('#hud-map-held')
+  const homeMapPins=mapPreview.querySelector('#hud-home-map-pins')
   const positions={kenya:[555,300],uganda:[552,283],tanzania:[566,320],italy:[500,151],france:[477,146],germany:[500,126],spain:[457,167],unitedkingdom:[467,105],nitedkingdom:[467,105],china:[740,190],india:[665,236],brazil:[280,330],unitedstates:[205,170],nitedstates:[205,170],australia:[850,370],mozambique:[578,342],southafrica:[552,388],sotharica:[552,388]}
-  const buildMap=()=>{if(!mapList||!mapPins)return;mapPins.innerHTML='';const rows=[...mapList.querySelectorAll('.territory')];let own=0;rows.forEach((row,i)=>{const label=row.querySelector('span')?.textContent||'Territory';const status=row.querySelector('small')?.textContent||'NEUTRAL';if(status==='YOUR NATION')own++;const key=label.toLowerCase().replaceAll(' ','');const xy=positions[key]||[80+(i*83)%830,70+(i*47)%330];const color=status==='YOUR NATION'?'#35df8a':status==='OCCUPIED'?'#ed5555':'#c3d1df';const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('transform','translate('+xy[0]+' '+xy[1]+')');g.setAttribute('class','hud-country-pin');g.dataset.country=label;g.innerHTML='<circle r="10" fill="'+color+'" stroke="#f6f1dc" stroke-width="2" filter="url(#hud-map-glow)"/><circle r="19" fill="'+color+'" opacity=".14"/>';g.addEventListener('click',()=>selectCountry(label,status));mapPins.append(g)});$('hud-map-held').textContent=own+' TERRITORIES';$('hud-home-map-pins').innerHTML=mapPins.innerHTML}
+  const buildMap=()=>{if(!mapList||!mapPins||!mapHeld||!homeMapPins)return;mapPins.innerHTML='';const rows=[...mapList.querySelectorAll('.territory')];let own=0;rows.forEach((row,i)=>{const label=row.querySelector('span')?.textContent||'Territory';const status=row.querySelector('small')?.textContent||'NEUTRAL';if(status==='YOUR NATION')own++;const key=label.toLowerCase().replaceAll(' ','');const xy=positions[key]||[80+(i*83)%830,70+(i*47)%330];const color=status==='YOUR NATION'?'#35df8a':status==='OCCUPIED'?'#ed5555':'#c3d1df';const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('transform','translate('+xy[0]+' '+xy[1]+')');g.setAttribute('class','hud-country-pin');g.dataset.country=label;g.innerHTML='<circle r="10" fill="'+color+'" stroke="#f6f1dc" stroke-width="2" filter="url(#hud-map-glow)"/><circle r="19" fill="'+color+'" opacity=".14"/>';g.addEventListener('click',()=>selectCountry(label,status));mapPins.append(g)});mapHeld.textContent=own+' TERRITORIES';homeMapPins.innerHTML=mapPins.innerHTML}
   const selectCountry=(name,status)=>{$('hud-map-selected').textContent=name+' · '+status;const n=pages.get('Military').querySelector('#move-destination');if(n){const option=[...n.options].find(o=>title(o.value)===name);if(option)n.value=option.value}const warSelect=$('war-player');if(warSelect){const opt=[...warSelect.options].find(o=>o.textContent.toLowerCase().includes(name.toLowerCase()));if(opt)warSelect.value=opt.value}}
-  if(mapList){new MutationObserver(buildMap).observe(mapList,{childList:true,subtree:true,characterData:true});buildMap()}
-  $('hud-claim-reward').addEventListener('click',()=>$('claim-reward')?.click())
+  if(mapList)new MutationObserver(buildMap).observe(mapList,{childList:true,subtree:true,characterData:true})
+  reward.querySelector('#hud-claim-reward')?.addEventListener('click',()=>$('claim-reward')?.click())
   const moreOverlay=document.createElement('div');moreOverlay.className='hud-drawer-scrim';moreOverlay.hidden=true
   const setPage=name=>{if(!pages.has(name))name='Home';for(const [key,page] of pages)page.hidden=key!==name;nav.querySelectorAll('.hud-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));drawer.querySelectorAll('.hud-drawer-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));drawer.classList.remove('open');moreOverlay.hidden=true;main.scrollTop=0;history.replaceState({},'',location.pathname+'#'+encodeURIComponent(name.toLowerCase().replaceAll(' ','-').replaceAll('&','and')))}
   const openDrawer=()=>{drawer.classList.add('open');moreOverlay.hidden=false}
@@ -193,7 +194,9 @@
 
   const hash=decodeURIComponent(location.hash.slice(1));const initial=navItems.find(([name])=>name.toLowerCase().replaceAll(' ','-').replaceAll('&','and')===hash)?.[0]||'Home'
   main.append(content);layout.append(drawer,main);shell.append(top,resourceStrip,layout,nav,moreOverlay);app.append(shell)
+  app.dataset.riamHudReady='1'
   setPage(initial)
+  buildMap()
   renderCyberMaps()
-  document.querySelectorAll('.hud-card').forEach(card=>{if(card.parentElement?.classList.contains('hud-frame-wrap'))return;const wrap=document.createElement('div');wrap.className='hud-frame-wrap';card.parentNode.insertBefore(wrap,card);wrap.append(card)})
+  app.querySelectorAll('.hud-card').forEach(card=>{const parent=card.parentElement;if(!parent||parent.classList.contains('hud-frame-wrap'))return;const wrap=document.createElement('div');wrap.className='hud-frame-wrap';parent.insertBefore(wrap,card);wrap.append(card)})
 })()
