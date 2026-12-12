@@ -81,16 +81,7 @@ function getHeader() {
     const uptimeFormatted = formatTime(process.uptime());
     const botMode = settings.commandMode === 'public' ? 'public' : 'private';
 
-    return `*『 👑 𝚀𝚄𝙴𝙴𝙽 𝚁𝙸𝙰𝙼 』*
-*│ 👤 ᴏᴡɴᴇʀ     : ${settings.botOwner}*
-*│ 🌍 ᴍᴏᴅᴇ      : [ ${botMode} ]*
-*│ ⏰ ᴛɪᴍᴇ      : ${currentTime}*
-*│ 📅 ᴅᴀᴛᴇ      : ${currentDate}*
-*│ 🛠️ ᴘʀᴇғɪx    : [ . ]*
-*│ 🔄 ᴜᴘᴛɪᴍᴇ    : ${uptimeFormatted}*
-*│ 🌐 ᴛɪᴍᴇᴢᴏɴᴇ : ${settings.timezone}*
-*│ 🚀 ᴠᴇʀsɪᴏɴ   : ${settings.version}*
-*╰─────────⟢*`;
+    return `*╭━━〔 𝚁𝙸𝙰𝙼-𝙼𝙳 〕━━╮*\n*┃*\n*┃ 👤 Owner     : ${settings.botOwner}*\n*┃ 🌐 Mode      : ${botMode}*\n*┃ ⏰ Time      : ${currentTime}*\n*┃ 📅 Date      : ${currentDate}*\n*┃ ⚙️ Prefix    : ${settings.prefix || '.'}*\n*┃ ⏳ Uptime    : ${uptimeFormatted}*\n*┃ 🌍 Timezone  : ${settings.timezone}*\n*┃ 🔖 Version   : ${settings.version}*\n*┃*\n*╰━━━━━━━━━━━━━━━━╯`;
 }
 
 function getCatTitle(key, sock) {
