@@ -67,10 +67,12 @@ bot({
       Math, JSON, Date, Number, String, Boolean, Array, Object,
       RegExp, Map, Set, BigInt, Intl,
     };
-    const result = vm.runInNewContext(code, sandbox, {
+    const context = vm.createContext(sandbox, {
+      codeGeneration: { strings: false, wasm: false },
+    });
+    const result = vm.runInContext(code, context, {
       timeout: 1200,
       displayErrors: true,
-      codeGeneration: { strings: false, wasm: false },
     });
     if (result !== undefined) output.push(util.inspect(result, { depth: 3, maxArrayLength: 30 }));
     const response = output.join('\n').slice(0, 12000) || '(No output)';
