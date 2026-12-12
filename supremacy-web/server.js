@@ -862,7 +862,13 @@ app.post('/api/actions/loan/repay', requireSession, async (req, res) => {
 app.get('/api/chat', requireSession, async (req, res) => {
   const doc = await Game.findById(req.sup.room).lean()
   const state = doc?.state || {}
-  const messages = (state.chat || []).slice(-100).map(m => ({ ...m, nation: state.players?.[m.user]?.capital || m.user }))
+  const messages = (state.chat || []).slice(-100).map(m => ({
+    sender: m.user,
+    senderName: state.players?.[m.user]?.capital || cleanPhone(m.user) || 'Player',
+    text: m.message || m.text || '',
+    at: Number(m.at || Date.now()),
+    nation: state.players?.[m.user]?.capital || null
+  }))
   res.json({ messages })
 })
 app.post('/api/chat', requireSession, async (req, res) => {
