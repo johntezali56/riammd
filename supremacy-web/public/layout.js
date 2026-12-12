@@ -4,6 +4,7 @@
   const app = document.getElementById('app-screen')
   if (!app) return
   const find = id => document.getElementById(id)
+  const legacyPanels = [...app.querySelectorAll('.action-panel')]
   const take = selector => {
     const node = app.querySelector(selector)
     if (node) node.remove()
@@ -64,6 +65,7 @@
   const profile=document.createElement('section');profile.className='panel game-card account-summary'
   profile.innerHTML='<div class="eyebrow">SECURE PLAYER IDENTITY</div><h2>Account details</h2><p id="account-number">Your registered game identity will appear here.</p><p class="muted">Your account is private to your verified number. Log out when using a shared device.</p>'
   const logout=document.createElement('button');logout.type='button';logout.className='quiet account-logout';logout.textContent='Log out of this account';logout.addEventListener('click',()=>find('logout').click());profile.append(logout);add('Account',profile)
+  legacyPanels.forEach(panel=>{if(!shell.contains(panel))panel.remove()})
   shell.append(sidebar,main);main.append(top,content);app.append(shell)
   const setPage=name=>{for(const [key,page] of pages)page.hidden=key!==name;nav.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));top.querySelector('.account-dropdown').hidden=true;sidebar.classList.remove('open');main.scrollTop=0;history.replaceState({},'',location.pathname+'#'+encodeURIComponent(name.toLowerCase().replaceAll(' ','-').replaceAll('&','and')))}
   nav.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)setPage(b.dataset.page)})
