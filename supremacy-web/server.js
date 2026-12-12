@@ -55,10 +55,8 @@ const WebSession = mongoose.model('SupWebSession', sessionSchema)
 
 const accountSchema = new mongoose.Schema({ phone:{type:String,required:true,unique:true}, room:{type:String,required:true}, user:{type:String,required:true}, salt:{type:String,required:true}, passwordHash:{type:String,required:true}, createdAt:{type:Date,default:Date.now} }, {collection:'sup_web_accounts',versionKey:false})
 const inviteSchema = new mongoose.Schema({ tokenHash:{type:String,required:true,unique:true}, room:{type:String,required:true}, active:{type:Boolean,default:true} }, {collection:'sup_campaign_invites',versionKey:false})
-const verificationSchema = new mongoose.Schema({ phone:String, room:String, codeHash:String, codeToSend:String, expiresAt:Date, deliveryStatus:String, sentAt:Date, verifiedAt:Date, attempts:Number, createdAt:Date }, {collection:'sup_phone_verifications',versionKey:false})
 const Account = mongoose.model('SupWebAccount', accountSchema)
 const CampaignInvite = mongoose.model('SupCampaignInvite', inviteSchema)
-const PhoneVerification = mongoose.model('SupPhoneVerification', verificationSchema)
 
 const aliasSchema = new mongoose.Schema({ phone:String, jid:String, room:String }, {collection:'sup_phone_aliases',versionKey:false})
 const testResetSchema = new mongoose.Schema({ phone:{type:String,unique:true}, resetAt:Date }, {collection:'sup_test_resets',versionKey:false})
@@ -117,13 +115,15 @@ app.get('/api/events', requireSession, (req, res) => {
 app.get('/healthz', (_req, res) => res.json({ ok: true, service: 'riam-supremacy-web' }))
 
 
-app.post('/api/auth/send-code', async (req,res) => {
+app.post('/api/auth/register', async (req,res) => {
  try {
-  const phone=cleanPhone(req.body?.phone), token=String(req.body?.invite||'')
-  if(!/^\d{10,15}$/.test(phone)) return actionError(res,400,'Enter a valid WhatsApp number with country code.')
-  if(!allowAuthAttempt('send:'+phone,4)) return actionError(res,429,'Too many code requests. Wait 10 minutes.')
+  const phone=cleanPhone(req.body?.phone), password=String(req.body?.password||''), token=String(req.body?.invite||'')
+  if(!/^\d{10,15}$/.test(phone)) return actionError(res,400,'Enter a valid phone number with country code.')
+  if(password.length<4||password.length>6) return actionError(res,400,'Password must be 4 to 6 characters.')
+  if(!allowAuthAttempt('register:'+phone,6)) return actionError(res,429,'Too many registration attempts. Try again later.')
   const invite=await CampaignInvite.findOne({tokenHash:sha256(token),active:true}).lean()
-  if(!invite) return actionError(res,400,'Campaign invitation is invalid. Ask the group admin for the master link.')
+  if(!invite) return actionError(res,400,'Campaign invitation is invalid or expired. Ask the group admin for the current link.')
+  if(await Account.exists({phone})) return actionError(res,409,'This number already has an account. Use Login.')
 
   if(phone===TEST_PHONE && phone!==OWNER_PHONE && !(await TestReset.exists({phone}))) {
    const prior=await Account.findOne({phone}).lean()
@@ -146,47 +146,12 @@ app.post('/api/auth/send-code', async (req,res) => {
    }
    await TestReset.create({phone,resetAt:new Date()})
   }
-  if(await Account.exists({phone})) return actionError(res,409,'This number already has an account. Use Login instead.')
-  await PhoneVerification.deleteMany({phone})
-  const code=String(crypto.randomInt(100000,1000000))
-  await PhoneVerification.create({phone,room:invite.room,codeHash:sha256(phone+':'+code),codeToSend:code,expiresAt:new Date(Date.now()+300000),deliveryStatus:'pending',attempts:0,createdAt:new Date()})
-  res.json({ok:true,message:'A verification code is being sent to your WhatsApp. It expires in 5 minutes.'})
- } catch(error) { console.error('[sup-web] verification request:',error.message); res.status(500).json({error:'Could not request a verification code.'}) }
-})
-app.get('/api/auth/code-status', async (req,res) => {
- try {
-  const phone=cleanPhone(req.query?.phone)
-  if(!/^\d{10,15}$/.test(phone)) return actionError(res,400,'Enter a valid WhatsApp number.')
-  const challenge=await PhoneVerification.findOne({phone}).sort({createdAt:-1}).lean()
-  if(!challenge) return actionError(res,404,'No verification request found.')
-  res.json({ok:true,status:challenge.deliveryStatus||'pending',attempts:Number(challenge.attempts||0),expired:challenge.expiresAt<=new Date()})
- } catch(error) { console.error('[sup-web] verification status:',error.message); res.status(500).json({error:'Could not check verification delivery.'}) }
-})
-app.post('/api/auth/verify', async (req,res) => {
- try {
-  const phone=cleanPhone(req.body?.phone), code=String(req.body?.code||'').trim()
-  if(!/^\d{10,15}$/.test(phone)||!/^\d{6}$/.test(code)) return actionError(res,400,'Enter the phone number and six-digit code.')
-  const challenge=await PhoneVerification.findOne({phone,expiresAt:{$gt:new Date()},verifiedAt:null}).sort({createdAt:-1})
-  if(!challenge) return actionError(res,400,'Code expired or not found. Request a new code.')
-  if(challenge.attempts>=5) return actionError(res,429,'Too many incorrect attempts. Request a new code.')
-  if(!safeEqual(challenge.codeHash,sha256(phone+':'+code))) { await PhoneVerification.updateOne({_id:challenge._id},{$inc:{attempts:1}}); return actionError(res,400,'Incorrect verification code.') }
-  await PhoneVerification.updateOne({_id:challenge._id},{$set:{verifiedAt:new Date(),codeToSend:null}})
-  res.json({ok:true,message:'WhatsApp number verified.'})
- } catch(error) { console.error('[sup-web] verification check:',error.message); res.status(500).json({error:'Could not verify this number.'}) }
-})
-app.post('/api/auth/register', async (req,res) => {
- try {
-  const phone=cleanPhone(req.body?.phone), password=String(req.body?.password||'')
-  if(!/^\d{10,15}$/.test(phone)) return actionError(res,400,'Enter a valid WhatsApp number.')
-  if(password.length<4||password.length>6) return actionError(res,400,'Password must be 4 to 6 characters.')
-  const challenge=await PhoneVerification.findOne({phone,verifiedAt:{$ne:null},expiresAt:{$gt:new Date()}}).sort({createdAt:-1}).lean()
-  if(!challenge) return actionError(res,403,'Verify your WhatsApp number first.')
-  if(await Account.exists({phone})) return actionError(res,409,'This number already has an account. Use Login.')
+
   const salt=crypto.randomBytes(16).toString('hex'), passwordHash=await scrypt(password,salt)
   const user=phone+'@s.whatsapp.net'
-  const aliases=await PhoneAlias.find({phone,room:challenge.room}).lean()
+  const aliases=await PhoneAlias.find({phone,room:invite.room}).lean()
   if(aliases.length) {
-   const doc=await Game.findById(challenge.room).lean()
+   const doc=await Game.findById(invite.room).lean()
    if(doc?.state) {
     const state=doc.state
     for(const alias of aliases) {
@@ -199,12 +164,17 @@ app.post('/api/auth/register', async (req,res) => {
      for(const listName of ['alliances','wars']) for(const pair of state[listName]||[]) for(let i=0;i<pair.length;i++) if(pair[i]===old) pair[i]=user
      for(const proposal of state.proposals||[]) { if(proposal.from===old) proposal.from=user; if(proposal.to===old) proposal.to=user }
     }
-    await Game.updateOne({_id:challenge.room},{$set:{state,updatedAt:new Date()}})
+    await Game.updateOne({_id:invite.room},{$set:{state,updatedAt:new Date()}})
    }
   }
-  const account=await Account.create({phone,room:challenge.room,user,salt,passwordHash})
-  await PhoneVerification.deleteMany({phone}); await createWebSession(res,account); res.json({ok:true})
- } catch(error) { console.error('[sup-web] registration:',error.message); res.status(500).json({error:'Could not create the account.'}) }
+  const account=await Account.create({phone,room:invite.room,user,salt,passwordHash})
+  await createWebSession(res,account)
+  res.json({ok:true})
+ } catch(error) {
+  if(error?.code===11000) return actionError(res,409,'This number already has an account. Use Login.')
+  console.error('[sup-web] registration:',error.message)
+  res.status(500).json({error:'Could not create the account.'})
+ }
 })
 app.post('/api/auth/login', async (req,res) => {
  try {
