@@ -189,7 +189,8 @@ function removeUnits(target, units) {
 const totalUnits = (units) => Object.values(units).reduce((a, b) => a + b, 0)
 const fmtUnits = (units) => Object.entries(units).map(([u, n]) => `${n} ${UNITS[u]?.name || u}`).join(', ') || 'no troops'
 const power = (units, field) => Object.entries(units).reduce((sum, [u, n]) => sum + n * (UNITS[u]?.[field] || 0), 0)
-const RESOURCE_NAMES = { money: 'Money', food: 'Food', wood: 'Wood', steel: 'Steel', oil: 'Oil' }\nconst fmtRes = (obj) => Object.entries(obj).map(([r, v]) => `${RES_EMOJI[r] || ''}${v} ${RESOURCE_NAMES[r] || r}`).join(' · ')
+const RESOURCE_NAMES = { money: 'Money', food: 'Food', wood: 'Wood', steel: 'Steel', oil: 'Oil' }
+const fmtRes = (obj) => Object.entries(obj).map(([r, v]) => `${RES_EMOJI[r] || ''}${v} ${RESOURCE_NAMES[r] || r}`).join(' · ')
 const gameMs = (game, hours) => (hours / game.speed) * 60000
 
 function formatMs(ms) {
