@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="RIAM Supremacy 888 multiplayer strategy game">
+  <title>RIAM · Supremacy 888</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="crest">R</span><div><strong>RIAM</strong><small>SUPREMACY 888</small></div></div>
+    <div id="connection" class="connection"><i></i> Connecting</div>
+  </header>
+  <main>
+    <section id="pair-screen" class="panel pair-panel">
+      <div class="eyebrow">MULTIPLAYER COMMAND</div>
+      <h1>Enter the world.</h1>
+      <p>Pair this browser with your WhatsApp game using a one-time code.</p>
+      <form id="pair-form">
+        <label for="pair-code">One-time pairing code</label>
+        <input id="pair-code" name="code" autocomplete="one-time-code" minlength="32" maxlength="100" required placeholder="Paste code from the game chat">
+        <button type="submit">Connect to campaign</button>
+      </form>
+      <p class="hint">In the WhatsApp group, use the Supremacy link command to request a secure pairing code.</p>
+      <div id="pair-error" class="error" role="alert"></div>
+    </section>
+
+    <section id="app-screen" hidden>
+      <div class="welcome">
+        <div><div class="eyebrow">LIVE CAMPAIGN</div><h1 id="room-title">Your campaign</h1><p id="player-label">Loading player profile…</p></div>
+        <button id="logout" class="quiet">Disconnect</button>
+      </div>
+      <div class="stats">
+        <article class="stat"><span>Players</span><strong id="players">—</strong></article>
+        <article class="stat"><span>Territories held</span><strong id="territories">—</strong></article>
+        <article class="stat"><span>Armies moving</span><strong id="armies">—</strong></article>
+        <article class="stat"><span>Game speed</span><strong id="speed">—</strong></article>
+      </div>
+      <div class="columns">
+        <section class="panel"><div class="section-head"><div><div class="eyebrow">WORLD CONTROL</div><h2>Territories</h2></div><span class="live-pill">LIVE DATA</span></div><div id="territory-list" class="territory-list"><p class="muted">Loading world…</p></div></section>
+        <section class="panel"><div class="eyebrow">YOUR NATION</div><h2>National overview</h2><div id="resources" class="resources"></div><div class="section-head subhead"><h3>Military</h3></div><div id="military" class="muted">No army data yet.</div><div class="section-head subhead"><h3>Diplomacy</h3></div><div id="diplomacy" class="muted">No diplomatic agreements.</div></section>
+      </div>
+      <section class="panel preferences"><div><div class="eyebrow">PERSONAL SETTINGS</div><h2>Private preferences</h2><p class="muted">Display settings for this browser will be added to your player profile.</p></div><span class="tag">PLAYER ONLY</span></section>
+      <p id="app-error" class="error" role="alert"></p>
+    </section>
+  </main>
+  <footer>RIAM · SUPREMACY 888 <span>Independent community strategy game</span></footer>
+  <script src="/app.js"></script>
+</body>
+</html>
