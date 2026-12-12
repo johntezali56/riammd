@@ -209,6 +209,10 @@ async function handleMessages(socket, update) {
 
         const chatId = message.key.remoteJid;
         const userMessage = getMessageText(message);
+        const parsedCommand = parseCommand(userMessage, settings.prefix || '.');
+        console.log(
+            `[core] Message accepted: fromMe=${Boolean(message.key.fromMe)} chat=${chatId} command=${parsedCommand?.command || 'none'}`
+        );
         const context = createMessageContext(
             socket,
             message,
