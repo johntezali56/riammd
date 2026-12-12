@@ -42,6 +42,29 @@
         <section class="panel"><div class="section-head"><div><div class="eyebrow">WORLD CONTROL</div><h2>Territories</h2></div><span class="live-pill">LIVE DATA</span></div><div id="territory-list" class="territory-list"><p class="muted">Loading world…</p></div></section>
         <section class="panel"><div class="eyebrow">YOUR NATION</div><h2>National overview</h2><div id="resources" class="resources"></div><div class="section-head subhead"><h3>Military</h3></div><div id="military" class="muted">No army data yet.</div><div class="section-head subhead"><h3>Diplomacy</h3></div><div id="diplomacy" class="muted">No diplomatic agreements.</div></section>
       </div>
+      <section class="panel action-panel">
+        <div class="eyebrow">COMMAND CENTER</div><h2>Manage your nation</h2>
+        <div class="action-grid">
+          <form id="build-form" class="action-form"><h3>Construction</h3>
+            <label for="build-territory">Territory</label><select id="build-territory" required></select>
+            <label for="build-type">Building</label><select id="build-type" required></select>
+            <button type="submit">Start construction</button>
+          </form>
+          <form id="recruit-form" class="action-form"><h3>Recruitment</h3>
+            <label for="recruit-territory">Territory</label><select id="recruit-territory" required></select>
+            <label for="recruit-type">Unit</label><select id="recruit-type" required></select>
+            <label for="recruit-amount">Amount</label><input id="recruit-amount" type="number" min="1" max="1000" value="5" required>
+            <button type="submit">Train units</button>
+          </form>
+          <form id="trade-form" class="action-form"><h3>Resource exchange</h3>
+            <label for="trade-from">Sell</label><select id="trade-from" required><option value="money">Money</option><option value="food">Food</option><option value="wood">Wood</option><option value="steel">Steel</option><option value="oil">Oil</option></select>
+            <label for="trade-to">Receive</label><select id="trade-to" required><option value="food">Food</option><option value="money">Money</option><option value="wood">Wood</option><option value="steel">Steel</option><option value="oil">Oil</option></select>
+            <label for="trade-amount">Amount</label><input id="trade-amount" type="number" min="1" step="1" value="100" required>
+            <button type="submit">Exchange resources</button>
+          </form>
+        </div>
+        <p id="action-message" class="muted" role="status">Actions are applied to the shared campaign.</p>
+      </section>
       <section class="panel preferences"><div><div class="eyebrow">PERSONAL SETTINGS</div><h2>Private preferences</h2><p class="muted">Display settings for this browser will be added to your player profile.</p></div><span class="tag">PLAYER ONLY</span></section>
       <p id="app-error" class="error" role="alert"></p>
     </section>
