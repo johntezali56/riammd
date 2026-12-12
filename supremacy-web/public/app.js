@@ -75,8 +75,15 @@ function renderActions(mine = []) {
   setOptions('build-territory', territoryItems, 'No owned territory available')
   setOptions('recruit-territory', territoryItems, 'No owned territory available')
   if (catalog) {
-    setOptions('build-type', catalog.buildings.map(b => ({ value: b.key, label: `${b.name} (${b.hours}h)` })), 'No buildings')
-    setOptions('recruit-type', catalog.units.map(u => ({ value: u.key, label: `${u.name} (${u.branch})` })), 'No units')
+    setOptions('build-type', catalog.buildings.map(b => ({
+      value: b.key,
+      label: `${b.name || titleCase(b.key)} (${Number(b.hours ?? b.time ?? 0)}h)`
+    })), 'No buildings')
+    setOptions('recruit-type', catalog.units.map(u => {
+      const key = String(u.key || '')
+      const branch = u.branch || (['fighter', 'bomber'].includes(key) ? 'air' : ['submarine', 'destroyer', 'cruiser', 'battleship'].includes(key) ? 'sea' : 'land')
+      return { value: key, label: `${u.name || titleCase(key)} (${branch})` }
+    }), 'No units')
   }
   const enabled = mine.length > 0
   for (const id of ['build-territory', 'build-type', 'recruit-territory', 'recruit-type']) {
