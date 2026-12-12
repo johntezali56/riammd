@@ -14,3 +14,5 @@
 .event-list{display:grid;gap:7px;max-height:340px;overflow:auto}.event-item{padding:10px 12px;background:#0d1726;border:1px solid #26364a;border-radius:8px}.event-item small{font-size:10px;color:var(--muted)}.event-item p{margin:4px 0 0;color:var(--text);font-size:13px;white-space:pre-line}
 
 .inventory-heading{font-size:12px;font-weight:700;color:#c5d0df;margin-top:8px}.inventory-list{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}.inventory-item{font-size:11px;background:#1a2a3e;border:1px solid #354c66;border-radius:20px;padding:6px 10px;color:#dce7f5}
+
+.inventory-item{display:flex;align-items:center;gap:7px;border-radius:20px;padding:4px 6px 4px 10px}.inventory-item button{padding:5px 8px;font-size:10px;border-radius:14px}
