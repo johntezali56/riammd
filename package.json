@@ -95,6 +95,8 @@
   "allowScripts": {
     "@whiskeysockets/baileys": true,
     "es5-ext": true,
-    "protobufjs": true
+    "protobufjs": true,
+    "toxic-baileys": true,
+    "sharp": true
   }
 }
