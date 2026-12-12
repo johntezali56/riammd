@@ -444,18 +444,20 @@ app.post('/api/admin/grant', requireSession, async (req, res) => {
       const target = String(req.body?.user || '')
       const resource = String(req.body?.resource || '').toLowerCase()
       const amount = Number(req.body?.amount)
-      const allowed = [...RESOURCES, 'infantry', 'cavalry', 'artillery', 'fighter', 'bomber', 'tank', 'building']
+      const allowed = [...RESOURCES, 'infantry', 'cavalry', 'armored_car', 'artillery', 'tank', 'fighter', 'bomber', 'submarine', 'destroyer', 'cruiser', 'battleship', 'building', 'building_barracks', 'building_workshop', 'building_airport', 'building_shipyard', 'building_industry', 'building_fortress']
       const player = state.players?.[target]
       if (!player) return actionError(res, 404, 'Player not found in this campaign.')
       if (!allowed.includes(resource) || !Number.isInteger(amount) || amount < 1 || amount > 1000000000) return actionError(res, 400, 'Invalid grant amount or resource.')
       playerProgress(player)
       if (RESOURCES.includes(resource)) player.res[resource] = Number(player.res?.[resource] || 0) + amount
-      else if (resource === 'building') {
+      else if (resource === 'building' || resource.startsWith('building_')) {
         const capital = player.capital
         const territory = state.territories?.[capital]
         if (!territory || territory.owner !== target) return actionError(res, 409, 'Player capital is unavailable.')
+        const building = resource === 'building' ? 'barracks' : resource.slice(9)
+        if (!BUILDINGS[building]) return actionError(res, 400, 'Unknown building type.')
         territory.buildings ||= {}
-        territory.buildings.barracks = Math.min(3, Number(territory.buildings.barracks || 0) + amount)
+        territory.buildings[building] = Math.min(3, Number(territory.buildings[building] || 0) + amount)
       } else {
         const capital = player.capital
         const territory = state.territories?.[capital]
