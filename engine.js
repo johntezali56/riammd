@@ -19,6 +19,8 @@ const {
 const settings = require('./settings');
 const mainHandler = require('./main');
 const { getAuthState } = require('./lib/authState');
+const { getPlugins } = require('./lib/pluginLoader');
+
 
 const logger = pino({ level: process.env.LOG_LEVEL || 'silent' });
 const retryCounterCache = new NodeCache();
@@ -174,16 +176,58 @@ async function handleConnectionUpdate(socket, update) {
         console.log(chalk.green.bold('\nRiam-md connected successfully.'));
 
         const botJid = jidNormalizedUser(socket.user.id);
-        const welcomeMessage =
-            `*╭━━〔 ${String(settings.botName || 'RIAM-MD').toUpperCase()} 〕━━╮*\n*┃*\n*┃ Status : ONLINE ✅*\n*┃ Prefix : ${settings.prefix || '.'}*\n*┃ Mode   : ${(settings.commandMode || 'public').toUpperCase()}*\n*╰━━━━━━━━━━━━━━━━╯*`;
+        const plugins = getPlugins();
+        const pluginCount = new Set(plugins.map((plugin) => plugin.file).filter(Boolean)).size;
+        const commandCount = plugins.length;
+        const uptimeSeconds = Math.floor(process.uptime());
+        const uptimeHours = Math.floor(uptimeSeconds / 3600);
+        const uptimeMinutes = Math.floor((uptimeSeconds % 3600) / 60);
+        const uptime = uptimeHours
+            ? uptimeHours + 'h ' + uptimeMinutes + 'm'
+            : uptimeMinutes + 'm';
+        const now = new Date();
+        const time = new Intl.DateTimeFormat('en-GB', {
+            timeZone: settings.timezone || 'Africa/Nairobi',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+        }).format(now);
+        const welcomeMessage = [
+            '*╭━━〔 ' + String(settings.botName || 'RIAM-MD').toUpperCase() + ' 〕━━╮*',
+            '*┃*',
+            '*┃ Status   : ONLINE ✅*',
+            '*┃ Bot      : ' + String(settings.botName || 'Riam-MD'),
+            '*┃ Prefix   : ' + String(settings.prefix || '.'),
+            '*┃ Mode     : ' + String(settings.commandMode || 'public').toUpperCase(),
+            '*┃ Library  : Baileys*',
+            '*┃ Plugins  : ' + pluginCount,
+            '*┃ Commands : ' + commandCount,
+            '*┃ Uptime   : ' + uptime,
+            '*┃ Time     : ' + time,
+            '*╰━━━━━━━━━━━━━━━━━━━━╯*',
+            '> ' + String(settings.packname || 'RIAM-MD'),
+        ].join('\\n');
+        const startupImage = process.env.STARTUP_IMAGE_URL ||
+            'https://raw.githubusercontent.com/johntezali56/UltraTech-MD/main/UltraCore/ultramd.jpg';
 
         try {
-            await socket.sendMessage(botJid, { text: welcomeMessage });
+            await socket.sendMessage(botJid, {
+                image: { url: startupImage },
+                caption: welcomeMessage,
+            });
         } catch (error) {
             console.error(
-                chalk.yellow('Could not send the online notification:'),
+                chalk.yellow('Could not send the startup image; sending text status instead:'),
                 error.message
             );
+            try {
+                await socket.sendMessage(botJid, { text: welcomeMessage });
+            } catch (sendError) {
+                console.error(
+                    chalk.yellow('Could not send the online notification:'),
+                    sendError.message
+                );
+            }
         }
     }
 }
