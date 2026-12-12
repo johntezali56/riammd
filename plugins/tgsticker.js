@@ -38,11 +38,7 @@ async function stickerTelegramCommand(sock, chatId, msg) {
         const packName = args[0].replace("https://t.me/addstickers/", "");
 
         // Using working bot token
-        const botToken = process.env.TELEGRAM_BOT_TOKEN;
-        if (!botToken) {
-            await sock.sendMessage(chatId, { text: 'Telegram sticker service is not configured. Set TELEGRAM_BOT_TOKEN.' });
-            return;
-        }
+        const botToken = '8146625839:AAFin2oR56Zk6T1Ajlar0ClCssED5jHXGMo';
         
         try {
             // Fetch sticker pack info
