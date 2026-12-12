@@ -199,7 +199,7 @@ async function executeCommand(socket, message, context) {
     const { loadConfig } = require('./lib/config');
     const botConfig = loadConfig(context.sessionNumber);
     const currentMode = String(
-        botConfig.BOT_MODE || settings.commandMode || 'public'
+        process.env.COMMAND_MODE || botConfig.BOT_MODE || settings.commandMode || 'public'
     ).toLowerCase();
 
     if (currentMode === 'private' && !context.isOwner) {
