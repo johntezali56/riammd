@@ -60,6 +60,18 @@ function render(data) {
   $('player-label').textContent = data.user
   const game = data.game
   currentGame = game
+  const profile = game?.player
+  if (profile) {
+    const level = Number(profile.level || 1)
+    const xp = Number(profile.xp || 0)
+    const target = Number(profile.nextLevelXp || level * 250)
+    $('player-level').textContent = 'Level ' + level
+    $('player-xp').textContent = number(xp) + ' / ' + number(target) + ' XP'
+    $('xp-bar').style.width = Math.min(100, target ? xp / target * 100 : 0) + '%'
+    $('claim-reward').dataset.availableAt = String(profile.rewardAvailableAt || 0)
+  }
+  $('owner-panel').hidden = !data.isOwner
+  if (data.isOwner) loadAdminPanel().catch(error => { $('admin-message').textContent = error.message })
   if (!game) {
     $('players').textContent = '0'
     $('territories').textContent = '0'
@@ -147,6 +159,106 @@ submitAction('build-form','/api/actions/build',() => ({ territory:$('build-terri
 submitAction('recruit-form','/api/actions/recruit',() => ({ territory:$('recruit-territory').value, unit:$('recruit-type').value, amount:Number($('recruit-amount').value) }))
 submitAction('trade-form','/api/actions/trade',() => ({ from:$('trade-from').value, to:$('trade-to').value, amount:Number($('trade-amount').value) }))
 
+
+async function loadAdminPanel() {
+  const data = await request('/api/admin/players')
+  const options = data.players.map(p => ({ value: p.user, label: (p.capital || 'Unassigned') + ' · L' + p.level + ' · ' + p.user }))
+  for (const id of ['admin-player','level-player']) {
+    const select = $(id)
+    const previous = select.value
+    select.innerHTML = options.map(o => '<option value="' + escapeHtml(o.value) + '">' + escapeHtml(o.label) + '</option>').join('')
+    if (options.some(o => o.value === previous)) select.value = previous
+  }
+  const pending = await request('/api/admin/requests')
+  $('pending-requests').innerHTML = pending.requests.length ? pending.requests.map(item =>
+    '<div class="request-item"><strong>' + escapeHtml(item.resource) + ' × ' + number(item.amount) + '</strong><br>' +
+    escapeHtml(item.user) + '<br>' + escapeHtml(item.reason || 'No reason provided') +
+    '<button type="button" data-request-id="' + escapeHtml(item.id) + '" data-request-user="' + escapeHtml(item.user) + '" data-request-resource="' + escapeHtml(item.resource) + '" data-request-amount="' + escapeHtml(item.amount) + '">Approve request</button></div>'
+  ).join('') : '<p class="muted">No pending requests.</p>'
+}
+function updateRewardCountdown() {
+  const btn = $('claim-reward')
+  if (!btn) return
+  const at = Number(btn.dataset.availableAt || 0)
+  const left = at - Date.now()
+  btn.disabled = left > 0
+  if (left <= 0) $('reward-countdown').textContent = 'A reward is ready to claim.'
+  else {
+    const seconds = Math.ceil(left / 1000)
+    $('reward-countdown').textContent = 'Next reward in ' + Math.floor(seconds / 60) + 'm ' + String(seconds % 60).padStart(2, '0') + 's'
+  }
+}
+$('claim-reward').addEventListener('click', async () => {
+  const btn = $('claim-reward')
+  btn.disabled = true
+  $('reward-message').textContent = 'Claiming reward…'
+  try {
+    const result = await request('/api/actions/reward/claim', { method: 'POST', body: '{}' })
+    const base = result.reward.base.type === 'resource'
+      ? number(result.reward.base.amount) + ' ' + result.reward.base.resource
+      : number(result.reward.base.amount) + ' XP'
+    $('reward-message').textContent = 'Received ' + base + ' and special reward: ' + result.reward.special.item.replaceAll('_',' ') + ' × ' + result.reward.special.amount + '.'
+    await load()
+  } catch (error) { $('reward-message').textContent = error.message; btn.disabled = false }
+})
+$('request-form').addEventListener('submit', async event => {
+  event.preventDefault()
+  const button = event.currentTarget.querySelector('button')
+  button.disabled = true
+  $('request-message').textContent = 'Sending request…'
+  try {
+    const result = await request('/api/actions/request', { method: 'POST', body: JSON.stringify({
+      resource: $('request-resource').value, amount: Number($('request-amount').value), reason: $('request-reason').value
+    }) })
+    $('request-message').textContent = result.message
+    $('request-reason').value = ''
+    if (document.getElementById('owner-panel') && !$('owner-panel').hidden) await loadAdminPanel()
+  } catch (error) { $('request-message').textContent = error.message }
+  finally { button.disabled = false }
+})
+$('grant-form').addEventListener('submit', async event => {
+  event.preventDefault()
+  const button = event.currentTarget.querySelector('button')
+  button.disabled = true
+  try {
+    const result = await request('/api/admin/grant', { method: 'POST', body: JSON.stringify({
+      user: $('admin-player').value, resource: $('admin-resource').value, amount: Number($('admin-amount').value)
+    }) })
+    $('admin-message').textContent = result.message
+    await load()
+  } catch (error) { $('admin-message').textContent = error.message }
+  finally { button.disabled = false }
+})
+$('level-form').addEventListener('submit', async event => {
+  event.preventDefault()
+  const button = event.currentTarget.querySelector('button')
+  button.disabled = true
+  try {
+    const result = await request('/api/admin/level', { method: 'POST', body: JSON.stringify({
+      user: $('level-player').value, level: Number($('admin-level').value)
+    }) })
+    $('admin-message').textContent = result.message
+    await load()
+  } catch (error) { $('admin-message').textContent = error.message }
+  finally { button.disabled = false }
+})
+$('pending-requests').addEventListener('click', async event => {
+  const btn = event.target.closest('button[data-request-id]')
+  if (!btn) return
+  btn.disabled = true
+  try {
+    const result = await request('/api/admin/grant', { method: 'POST', body: JSON.stringify({
+      user: btn.dataset.requestUser, resource: btn.dataset.requestResource,
+      amount: Number(btn.dataset.requestAmount), requestId: btn.dataset.requestId
+    }) })
+    $('admin-message').textContent = result.message
+    await loadAdminPanel()
+    await load()
+  } catch (error) { $('admin-message').textContent = error.message; btn.disabled = false }
+})
+$('refresh-requests').addEventListener('click', () => loadAdminPanel().catch(error => { $('admin-message').textContent = error.message }))
+setInterval(updateRewardCountdown, 1000)
+
 const suppliedCode = new URLSearchParams(location.search).get('code')
 if (suppliedCode) {
   $('pair-code').value = suppliedCode
@@ -155,4 +267,4 @@ if (suppliedCode) {
 }
 
 load()
-setInterval(load, 15000)
+setInterval(load, 5000)
