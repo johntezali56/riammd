@@ -92,4 +92,11 @@ $('logout').addEventListener('click', async () => {
   showPair()
 })
 
+const suppliedCode = new URLSearchParams(location.search).get('code')
+if (suppliedCode) {
+  $('pair-code').value = suppliedCode
+  history.replaceState({}, '', location.pathname)
+  $('pair-form').requestSubmit()
+}
+
 load()
