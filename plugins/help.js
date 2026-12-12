@@ -100,18 +100,24 @@ function getHeader(message) {
 
 function getCategoryGroups() {
     const groups = new Map();
+    const seen = new Set();
 
-    // pluginMap is the source of truth: it contains every registered command,
-    // including secondary names/aliases declared in config.command arrays.
-    // Use the registry key directly so the menu and total always agree.
-    for (const [commandName, registration] of pluginMap) {
+    // Show one canonical command per plugin. Secondary names in
+    // config.command are aliases and are intentionally not repeated in the menu.
+    for (const [, registration] of pluginMap) {
         const meta = registration?.meta || {};
-        const command = String(commandName || '').toLowerCase().trim();
-        if (!command) continue;
+        if (meta.hidden) continue;
+
+        const declared = Array.isArray(meta.command)
+            ? meta.command
+            : [meta.command];
+        const primary = String(declared[0] || '').toLowerCase().trim();
+        if (!primary || seen.has(primary)) continue;
+        seen.add(primary);
 
         const category = String(meta.category || 'general').toLowerCase();
         if (!groups.has(category)) groups.set(category, []);
-        groups.get(category).push(command);
+        groups.get(category).push(primary);
     }
 
     for (const commands of groups.values()) {
