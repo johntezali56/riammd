@@ -23,6 +23,13 @@
     </section>
 
     <section id="app-screen" hidden>
+      <section id="nation-picker" class="panel nation-picker" hidden>
+        <div class="eyebrow">ESTABLISH YOUR NATION</div>
+        <h2>Choose an available country</h2>
+        <p class="muted">Each country can belong to one player only. Your selection becomes your permanent nation.</p>
+        <div id="country-options" class="country-options"></div>
+        <p id="country-message" class="hint" role="status"></p>
+      </section>
       <div class="welcome">
         <div><div class="eyebrow">LIVE CAMPAIGN</div><h1 id="room-title">Your campaign</h1><p id="player-label">Loading player profile…</p></div>
         <button id="logout" class="quiet">Disconnect</button>
@@ -157,7 +164,7 @@
         <div class="action-grid">
           <form id="grant-form" class="action-form"><h3>Grant resources or units</h3>
             <label for="admin-player">Player</label><select id="admin-player" required></select>
-            <label for="admin-resource">Grant</label><select id="admin-resource"><option value="money">Money</option><option value="food">Food</option><option value="wood">Wood</option><option value="steel">Steel</option><option value="oil">Oil</option><option value="infantry">Infantry</option><option value="cavalry">Cavalry</option><option value="armored_car">Armored car</option><option value="artillery">Artillery</option><option value="fighter">Fighter</option><option value="bomber">Bomber</option><option value="tank">Tank</option><option value="submarine">Submarine</option><option value="destroyer">Destroyer</option><option value="cruiser">Cruiser</option><option value="battleship">Battleship</option><option value="building_barracks">Barracks level</option><option value="building_workshop">Workshop level</option><option value="building_airport">Airport level</option><option value="building_shipyard">Shipyard level</option><option value="building_industry">Industry level</option><option value="building_fortress">Fortress level</option></select>
+            <label for="admin-resource">Grant</label><select id="admin-resource"><option value="money">Money</option><option value="food">Food</option><option value="wood">Wood</option><option value="steel">Steel</option><option value="oil">Oil</option><option value="xp">XP</option><option value="infantry">Infantry</option><option value="cavalry">Cavalry</option><option value="armored_car">Armored car</option><option value="artillery">Artillery</option><option value="fighter">Fighter</option><option value="bomber">Bomber</option><option value="tank">Tank</option><option value="submarine">Submarine</option><option value="destroyer">Destroyer</option><option value="cruiser">Cruiser</option><option value="battleship">Battleship</option><option value="building_barracks">Barracks level</option><option value="building_workshop">Workshop level</option><option value="building_airport">Airport level</option><option value="building_shipyard">Shipyard level</option><option value="building_industry">Industry level</option><option value="building_fortress">Fortress level</option></select>
             <label for="admin-amount">Amount</label><input id="admin-amount" type="number" min="1" max="1000000000" value="1000" required>
             <button type="submit">Approve / grant</button>
           </form>
