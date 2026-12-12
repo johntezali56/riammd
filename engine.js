@@ -204,6 +204,15 @@ function registerSocketEvents(socket, saveCredentials) {
                 `[messages] Received ${incoming.length} message(s), type: ${update?.type || 'unknown'}`
             )
         );
+        for (const message of incoming) {
+            const key = message?.key || {};
+            const messageType = message?.message
+                ? Object.keys(message.message).find((name) => name !== 'messageContextInfo') || 'unknown'
+                : 'empty';
+            console.log(
+                `[messages] item fromMe=${Boolean(key.fromMe)} remoteJid=${key.remoteJid || 'missing'} content=${messageType}`
+            );
+        }
 
         handleMessages(socket, update).catch((error) => {
             console.error(chalk.red('[messages] Handler failed:'), error);
