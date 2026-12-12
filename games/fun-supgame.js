@@ -1079,7 +1079,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   restoreAll(conn)
   const game = getGame(chat)
   const reply = (t, mentions = []) => conn.sendMessage(chat, { text: t, mentions }, { quoted: m })
-  const isGameOwner = String(jid).replace(/\D/g, '') === GAME_OWNER_PHONE
+  const isGameOwner = String(jid).split('@')[0].split(':')[0].replace(/\D/g, '') === GAME_OWNER_PHONE
   const canAdmin = Boolean(isAdmin || isOwner || isGameOwner)
 
   await settle(conn, chat)
