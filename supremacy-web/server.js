@@ -10,6 +10,10 @@ const PORT = Number(process.env.PORT || 3000)
 const MONGODB_URI = process.env.MONGODB_URI
 const SESSION_SECRET = process.env.SESSION_SECRET
 
+const OWNER_PHONE = '254754350471'
+const REWARD_INTERVAL_MS = 20 * 60 * 1000
+const MAX_PLAYER_LEVEL = 50
+
 if (!MONGODB_URI) throw new Error('MONGODB_URI environment variable is required')
 if (!SESSION_SECRET || SESSION_SECRET.length < 32) throw new Error('SESSION_SECRET must contain at least 32 characters')
 
@@ -64,7 +68,7 @@ async function requireSession(req, res, next) {
     if (!raw) return res.status(401).json({ error: 'Pair this browser with WhatsApp first.' })
     const session = await WebSession.findOne({ hash: sha256(raw), expiresAt: { $gt: new Date() } }).lean()
     if (!session) return res.status(401).json({ error: 'Session expired. Generate a new link in WhatsApp.' })
-    req.sup = { room: session.room, user: session.user }
+    req.sup = { room: session.room, user: session.user, isOwner: String(session.user).replace(/\\D/g, '').startsWith(OWNER_PHONE) }
     next()
   } catch (error) {
     console.error('[sup-web] session error:', error.message)
@@ -114,6 +118,11 @@ app.get('/api/me', requireSession, async (req, res) => {
     const storedPlayer = state.players?.[req.sup.user] || null
     const player = storedPlayer ? {
       capital: storedPlayer.capital || null,
+      level: Math.max(1, Number(storedPlayer.level || 1)),
+      xp: Math.max(0, Number(storedPlayer.xp || 0)),
+      nextLevelXp: Math.max(250, Number(storedPlayer.level || 1) * 250),
+      inventory: storedPlayer.inventory || {},
+      rewardAvailableAt: Number(storedPlayer.lastRewardAt || 0) + REWARD_INTERVAL_MS,
       res: Object.fromEntries(RESOURCES.map(resource => [resource, Number(storedPlayer.res?.[resource] || 0)]))
     } : null
     // Show the world map, but never disclose another player's garrison or building details.
@@ -131,6 +140,7 @@ app.get('/api/me', requireSession, async (req, res) => {
     res.json({
       room: req.sup.room,
       user: req.sup.user,
+      isOwner: req.sup.isOwner,
       game: {
         speed: state.speed || 6,
         player,
@@ -294,6 +304,157 @@ app.post('/api/actions/trade', requireSession, async (req, res) => {
       res.json({ ok: true, message: `Exchanged ${amount} ${from} for ${gained} ${to} (10% fee).`, resources: player.res })
     })
   } catch (error) { console.error('[sup-web] trade action:', error); if (!res.headersSent) actionError(res, 500, 'Could not complete trade.') }
+})
+
+
+function isOwnerSession(req) {
+  return Boolean(req.sup?.isOwner)
+}
+function playerProgress(player) {
+  player.level = Math.max(1, Number(player.level || 1))
+  player.xp = Math.max(0, Number(player.xp || 0))
+  player.inventory ||= {}
+}
+function addXp(player, amount) {
+  playerProgress(player)
+  player.xp += Math.max(0, Math.floor(amount))
+  while (player.level < MAX_PLAYER_LEVEL && player.xp >= player.level * 250) {
+    player.xp -= player.level * 250
+    player.level += 1
+  }
+}
+function randomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min
+}
+function makeReward(player) {
+  playerProgress(player)
+  const level = player.level
+  const scale = Math.max(1, Math.ceil(level / 3))
+  const pool = [
+    { type: 'resource', resource: 'money', amount: randomInt(150, 500) * scale },
+    { type: 'resource', resource: 'food', amount: randomInt(100, 350) * scale },
+    { type: 'resource', resource: 'wood', amount: randomInt(75, 250) * scale },
+    { type: 'resource', resource: 'steel', amount: randomInt(40, 150) * scale },
+    { type: 'resource', resource: 'oil', amount: randomInt(25, 100) * scale },
+    { type: 'xp', amount: randomInt(20, 60) * scale }
+  ]
+  const base = pool[randomInt(0, pool.length - 1)]
+  const specialPool = level < 5
+    ? [{ type: 'special', item: 'recruitment_voucher', amount: 1 }, { type: 'special', item: 'building_materials', amount: 1 }]
+    : level < 15
+      ? [{ type: 'special', item: 'elite_recruitment_voucher', amount: 1 }, { type: 'special', item: 'advanced_materials', amount: 1 }]
+      : [{ type: 'special', item: 'elite_recruitment_voucher', amount: 2 }, { type: 'special', item: 'rare_materials', amount: 1 }, { type: 'special', item: 'command_token', amount: 1 }]
+  return { base, special: specialPool[randomInt(0, specialPool.length - 1)], xp: randomInt(15, 35) * scale }
+}
+app.post('/api/actions/request', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const state = doc.state
+      if (!state.players?.[req.sup.user]) return actionError(res, 403, 'Choose a country before requesting resources.')
+      const resource = String(req.body?.resource || '').toLowerCase()
+      const amount = Number(req.body?.amount)
+      const allowed = [...RESOURCES, 'infantry', 'cavalry', 'artillery', 'fighter', 'building']
+      if (!allowed.includes(resource) || !Number.isInteger(amount) || amount < 1 || amount > 1000000) return actionError(res, 400, 'Enter a valid resource and amount.')
+      state.resourceRequests ||= []
+      const requestItem = { id: crypto.randomUUID(), user: req.sup.user, resource, amount, reason: String(req.body?.reason || '').slice(0, 240), status: 'pending', createdAt: Date.now() }
+      state.resourceRequests.push(requestItem)
+      const conflict = await saveActionState(req.sup.room, doc, state, res)
+      if (conflict) return
+      res.json({ ok: true, message: 'Request sent to the game owner for approval.' })
+    })
+  } catch (error) { console.error('[sup-web] resource request:', error); if (!res.headersSent) actionError(res, 500, 'Could not submit request.') }
+})
+app.get('/api/admin/requests', requireSession, async (req, res) => {
+  if (!isOwnerSession(req)) return actionError(res, 403, 'Owner access required.')
+  const doc = await Game.findById(req.sup.room).lean()
+  const requests = (doc?.state?.resourceRequests || []).filter(x => x.status === 'pending')
+  res.json({ requests })
+})
+app.post('/api/admin/grant', requireSession, async (req, res) => {
+  if (!isOwnerSession(req)) return actionError(res, 403, 'Owner access required.')
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const state = doc.state
+      const target = String(req.body?.user || '')
+      const resource = String(req.body?.resource || '').toLowerCase()
+      const amount = Number(req.body?.amount)
+      const allowed = [...RESOURCES, 'infantry', 'cavalry', 'artillery', 'fighter', 'bomber', 'tank', 'building']
+      const player = state.players?.[target]
+      if (!player) return actionError(res, 404, 'Player not found in this campaign.')
+      if (!allowed.includes(resource) || !Number.isInteger(amount) || amount < 1 || amount > 1000000000) return actionError(res, 400, 'Invalid grant amount or resource.')
+      playerProgress(player)
+      if (RESOURCES.includes(resource)) player.res[resource] = Number(player.res?.[resource] || 0) + amount
+      else if (resource === 'building') {
+        const capital = player.capital
+        const territory = state.territories?.[capital]
+        if (!territory || territory.owner !== target) return actionError(res, 409, 'Player capital is unavailable.')
+        territory.buildings ||= {}
+        territory.buildings.barracks = Math.min(3, Number(territory.buildings.barracks || 0) + amount)
+      } else {
+        const capital = player.capital
+        const territory = state.territories?.[capital]
+        if (!territory || territory.owner !== target) return actionError(res, 409, 'Player capital is unavailable.')
+        territory.troops ||= {}
+        territory.troops[resource] = Number(territory.troops[resource] || 0) + amount
+      }
+      const requestId = String(req.body?.requestId || '')
+      if (requestId) {
+        state.resourceRequests ||= []
+        const item = state.resourceRequests.find(x => x.id === requestId && x.user === target && x.status === 'pending')
+        if (item) { item.status = 'approved'; item.approvedAt = Date.now(); item.approvedBy = req.sup.user }
+      }
+      const conflict = await saveActionState(req.sup.room, doc, state, res)
+      if (conflict) return
+      res.json({ ok: true, message: 'Grant applied to the selected player.' })
+    })
+  } catch (error) { console.error('[sup-web] admin grant:', error); if (!res.headersSent) actionError(res, 500, 'Could not apply grant.') }
+})
+app.post('/api/admin/level', requireSession, async (req, res) => {
+  if (!isOwnerSession(req)) return actionError(res, 403, 'Owner access required.')
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const target = String(req.body?.user || '')
+      const level = Number(req.body?.level)
+      const player = doc.state.players?.[target]
+      if (!player) return actionError(res, 404, 'Player not found.')
+      if (!Number.isInteger(level) || level < 1 || level > MAX_PLAYER_LEVEL) return actionError(res, 400, 'Level must be between 1 and 50.')
+      player.level = level
+      player.xp = 0
+      playerProgress(player)
+      const conflict = await saveActionState(req.sup.room, doc, doc.state, res)
+      if (conflict) return
+      res.json({ ok: true, message: 'Player level updated.' })
+    })
+  } catch (error) { console.error('[sup-web] admin level:', error); if (!res.headersSent) actionError(res, 500, 'Could not update level.') }
+})
+app.post('/api/actions/reward/claim', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const player = doc.state.players?.[req.sup.user]
+      if (!player) return actionError(res, 403, 'Choose a country before claiming rewards.')
+      playerProgress(player)
+      const now = Date.now()
+      const availableAt = Number(player.lastRewardAt || 0) + REWARD_INTERVAL_MS
+      if (now < availableAt) return actionError(res, 429, 'Your next reward is not ready yet.')
+      const reward = makeReward(player)
+      player.lastRewardAt = now
+      if (reward.base.type === 'resource') player.res[reward.base.resource] = Number(player.res?.[reward.base.resource] || 0) + reward.base.amount
+      else addXp(player, reward.base.amount)
+      player.inventory[reward.special.item] = Number(player.inventory[reward.special.item] || 0) + reward.special.amount
+      addXp(player, reward.xp)
+      const conflict = await saveActionState(req.sup.room, doc, doc.state, res)
+      if (conflict) return
+      res.json({ ok: true, reward, level: player.level, xp: player.xp, nextRewardAt: now + REWARD_INTERVAL_MS })
+    })
+  } catch (error) { console.error('[sup-web] reward claim:', error); if (!res.headersSent) actionError(res, 500, 'Could not claim reward.') }
 })
 
 app.get('/api/preferences', requireSession, async (req, res) => {
