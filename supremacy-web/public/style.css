@@ -10,3 +10,5 @@
 .objectives-list{display:grid;gap:7px;margin:12px 0}.objective-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;background:#142135;border:1px solid #293b53;border-radius:8px}.objective-item strong,.objective-item small{display:block}.objective-item strong{font-size:12px}.objective-item small{font-size:11px;color:var(--muted)}.objective-item button{padding:7px 10px;font-size:11px;white-space:nowrap}.objective-item button:disabled{opacity:.45;cursor:not-allowed}
 
 .unit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.unit-grid label{margin:8px 0 2px;font-size:11px}.unit-grid input{padding:8px;margin-top:4px}.action-form select:disabled{opacity:.5}
+
+.event-list{display:grid;gap:7px;max-height:340px;overflow:auto}.event-item{padding:10px 12px;background:#0d1726;border:1px solid #26364a;border-radius:8px}.event-item small{font-size:10px;color:var(--muted)}.event-item p{margin:4px 0 0;color:var(--text);font-size:13px;white-space:pre-line}
