@@ -1174,6 +1174,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   if (!selectedCountry) parts = raw.replace(/^\S+\s*/, '').split('|').map((s) => s.trim())
   const player = game.players[jid]
   const hasEmpire = Boolean(player && owned(game, jid).length)
+  if (isGameOwner && player && Number(player.level || 1) !== 50) { player.level = 50; player.xp = 0; await saveDB() }
   const target = m.mentionedJid?.[0] || m.quoted?.sender
 
   // Global .sup info: show the player's empire overview, or help before choosing a country.
