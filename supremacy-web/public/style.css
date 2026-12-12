@@ -87,3 +87,41 @@ body:before{background-image:linear-gradient(rgba(130,164,203,.025) 1px,transpar
 #pair-screen .error{padding-top:8px}
 @media(min-width:900px){.hud-main{padding:22px 26px 36px}.hud-page-heading h1{font-size:27px}.hud-home-side-grid{grid-template-columns:1.2fr 1fr}.hud-home-bottom{grid-template-columns:1fr 1fr 1.2fr}.hud-recent-card{grid-column:auto}}
 @media(max-width:600px){.hud-topbar{padding:0 9px;gap:7px}.hud-brand{gap:6px}.hud-crown{font-size:24px}.hud-brand strong{font-size:10px}.hud-brand small{font-size:6px;letter-spacing:.08em}.hud-campaign{display:none}.hud-bell{padding:5px 8px}.hud-account{padding:4px 6px;gap:4px}.hud-account-label{display:none}.hud-resource-strip{padding:6px;gap:4px}.hud-resource{padding:6px 4px;gap:4px}.hud-resource-icon{font-size:13px}.hud-resource-copy small{font-size:7px}.hud-resource-copy strong{font-size:10px}.hud-resource>i{font-size:11px}.hud-main{padding:12px 9px 22px}.hud-page-heading h1{font-size:20px}.hud-page-heading p{font-size:9px}.hud-card,.hud-home-map-card{padding:11px}.hud-home-side-grid{grid-template-columns:1fr 1fr;gap:7px}.hud-overview-stats{gap:5px}.hud-overview-stats>div{padding:6px}.hud-overview-stats strong{font-size:14px}.hud-reward-card{grid-column:1/-1}.hud-home-bottom{grid-template-columns:1fr 1fr;gap:7px}.hud-recent-card{grid-column:1/-1}.hud-content-card .territory-list{grid-template-columns:1fr}.hud-shell .action-grid{grid-template-columns:1fr}.hud-shell .request-grid{grid-template-columns:1fr}.hud-shell .request-grid button{grid-column:auto}#pair-screen{margin:7vh 13px;padding:0}#pair-screen h1{font-size:27px}#pair-screen form{padding:13px}.hud-bottom-nav{height:66px}.hud-tab>span{font-size:18px}.hud-tab small{font-size:7px}}
+
+/* RIAM SUPREMACY 888 — NEO-TOKYO CYBERPUNK HUD */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700;800&family=Rajdhani:wght@500;600;700&display=swap');
+:root{--cyber-bg:#090d16;--neon-cyan:#38bdf8;--neon-violet:#a855f7;--neon-pink:#ec4899;--neon-green:#22c55e;--neon-gold:#f59e0b;--neon-red:#ef4444;--frame-glow:rgba(168,85,247,.45)}
+html,body{background-color:#090d16;background-image:radial-gradient(circle at 50% 18%,rgba(168,85,247,.14),transparent 55%),linear-gradient(rgba(56,189,248,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(168,85,247,.05) 1px,transparent 1px);background-size:auto,28px 28px,28px 28px;font-family:Inter,system-ui,sans-serif}
+.hud-topbar{height:56px;background:rgba(9,13,22,.96);border-bottom:1px solid rgba(56,189,248,.4)}
+.hud-brand strong,.hud-page-heading h1,.hud-card h2,.hud-drawer-head strong{font-family:Orbitron,Inter,sans-serif;letter-spacing:.06em}
+.hud-crown{color:#fbbf24;text-shadow:0 0 9px #a855f7,0 0 18px #f59e0b}
+.hud-campaign{color:#f9a8d4}.hud-campaign i{background:#fb7185;box-shadow:0 0 12px #fb7185;animation:cyberPulse 1.5s infinite}
+.hud-resource-strip{top:56px;background:rgba(9,13,22,.97);border-bottom:1px solid rgba(56,189,248,.3);gap:5px;padding:7px}
+.hud-resource{border-radius:3px;background:linear-gradient(135deg,#18263b,#0b1422);clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%);box-shadow:inset 0 0 12px rgba(56,189,248,.08),0 0 9px rgba(56,189,248,.08)}
+.hud-resource:nth-child(1){border-color:#22c55e}.hud-resource:nth-child(2){border-color:#f59e0b}.hud-resource:nth-child(3){border-color:#fb923c}.hud-resource:nth-child(4){border-color:#38bdf8}.hud-resource:nth-child(5){border-color:#ec4899}
+.hud-resource-copy small{font-family:Rajdhani,sans-serif;font-size:9px;letter-spacing:.14em}.hud-resource-copy strong{font-family:Orbitron,sans-serif;font-size:10px}
+.hud-metal-icon{font-size:18px;filter:drop-shadow(0 0 5px currentColor);flex:none}
+.hud-frame-wrap{min-width:0;filter:drop-shadow(0 0 10px var(--frame-glow))}
+.hud-card,.hud-home-map-card{border:1px solid rgba(168,85,247,.5);border-radius:0;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));background:rgba(17,24,42,.9);box-shadow:none;position:relative}
+.hud-card:before,.hud-home-map-card:before{content:"";position:absolute;inset:0;pointer-events:none;border:1px solid rgba(56,189,248,.2)}
+.hud-card h2{color:#d8b4fe;font-size:13px;text-transform:uppercase}.hud-page-heading h1{color:#e9d5ff;text-shadow:0 0 15px rgba(168,85,247,.5)}
+.hud-page-heading small{font-family:Rajdhani,sans-serif;color:#38bdf8;letter-spacing:.2em}
+.hud-bottom-nav{height:66px;background:rgba(11,15,28,.96);border-top:1px solid rgba(56,189,248,.5);box-shadow:0 -8px 25px #0008}
+.hud-tab{border-radius:3px;font-family:Rajdhani,sans-serif;text-transform:uppercase;letter-spacing:.07em}
+.hud-tab.active{color:#f5d0fe;border:1px solid #c084fc;background:rgba(168,85,247,.22);box-shadow:0 0 16px rgba(168,85,247,.28)}
+.hud-tab.active:before{background:#ec4899;box-shadow:0 0 12px #ec4899}
+.hud-drawer{background:linear-gradient(155deg,#111a2b,#080d18);border-right:1px solid #38bdf8}
+.hud-drawer-item.active{border-color:#a855f7;background:rgba(168,85,247,.16);color:#f5d0fe}
+.hud-map-large,.hud-map-art{background:#061426;border:1px solid rgba(56,189,248,.55);box-shadow:inset 0 0 28px rgba(56,189,248,.13),0 0 18px rgba(56,189,248,.12);overflow:hidden}
+.hud-map-large svg,.hud-map-art svg{display:block;width:100%;height:auto;touch-action:none}
+.riam-country{vector-effect:non-scaling-stroke;stroke-linejoin:round;cursor:pointer;transition:fill .25s,stroke .25s}
+.riam-country:hover{filter:drop-shadow(0 0 7px white);stroke-width:1.6}
+.riam-trajectory{fill:none;stroke:#fb7185;stroke-width:2.5;stroke-dasharray:8 8;filter:drop-shadow(0 0 6px #ef4444);animation:trajectoryFlow 1.2s linear infinite;pointer-events:none}
+.hud-map-fallback{padding:42px 12px;text-align:center;color:#7dd3fc;font:600 11px Orbitron,sans-serif}
+.hud-card button{border-radius:3px;text-transform:uppercase;letter-spacing:.05em;font-family:Rajdhani,sans-serif;font-weight:700;background:linear-gradient(90deg,rgba(168,85,247,.35),rgba(126,34,206,.2));border:1.5px solid #c084fc;color:#f3e8ff}
+.hud-card .hud-emerald{background:linear-gradient(90deg,rgba(34,197,94,.35),rgba(16,185,129,.18));border-color:#4ade80;color:white}
+.hud-card .hud-outline{background:linear-gradient(90deg,rgba(245,158,11,.3),rgba(217,119,6,.15));border-color:#fbbf24;color:#fde68a}
+.hud-card input,.hud-card select{background:#080f1c;border:1px solid rgba(56,189,248,.35);border-radius:3px;color:#e5f3ff}
+.hud-card label{font-family:Rajdhani,sans-serif;color:#a5c4dd}
+@keyframes cyberPulse{50%{opacity:.5}}@keyframes trajectoryFlow{to{stroke-dashoffset:-32}}
+@media(max-width:600px){.hud-topbar{padding:0 8px;gap:6px}.hud-brand strong{font-size:10px}.hud-brand small{font-size:7px}.hud-resource-strip{gap:3px;padding:5px}.hud-resource{gap:3px;padding:5px 2px;justify-content:center}.hud-resource-copy small{font-size:7px}.hud-resource-copy strong{font-size:8px}.hud-metal-icon{font-size:15px}.hud-main{padding:11px 8px 24px}.hud-card,.hud-home-map-card{padding:11px}.hud-tab{padding:5px 2px}.hud-tab small{font-size:8px}}
