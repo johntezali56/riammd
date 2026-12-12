@@ -208,7 +208,7 @@ async function handleConnectionUpdate(socket, update) {
             '*┃ UPTIME   : ' + uptime,
             '*┃ TIME     : ' + time,
             '*╰━━━━━━━━━━━━━━━━━━━━╯*',
-        ].join('\\n');
+        ].join('\n');
         const startupImage = process.env.STARTUP_IMAGE_URL ||
             'https://raw.githubusercontent.com/johntezali56/UltraTech-MD/main/UltraCore/ultramd.jpg';
 
