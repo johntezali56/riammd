@@ -1123,12 +1123,12 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   if (!sub || ['help', 'menu'].includes(sub)) return reply(helpText(p))
 
   if (sub === 'link') {
-    const base = String(process.env.SUPREMACY_WEB_URL || '').replace(/\\/+$/, '')
+    const base = String(process.env.SUPREMACY_WEB_URL || '').replace(/\/+$/, '')
     if (!base) return reply('❌ The web app URL is not configured on the bot server (SUPREMACY_WEB_URL).')
     const code = crypto.randomBytes(32).toString('base64url')
     const hash = crypto.createHash('sha256').update(code).digest('hex')
     await SupPairToken.create({ hash, room: chat, user: jid, expiresAt: new Date(Date.now() + 10 * 60 * 1000) })
-    return reply(`🔐 Your private Supremacy browser link (valid for 10 minutes, one use):\\n${base}/?code=${code}\\n\\nDo not forward this link. It grants access to your player account.`)
+    return reply(`🔐 Your private Supremacy browser link (valid for 10 minutes, one use):\n${base}/?code=${code}\n\nDo not forward this link. It grants access to your player account.`)
   }
 
   if (sub === 'map') {
