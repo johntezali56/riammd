@@ -139,12 +139,12 @@ if (fs.existsSync(DB_PATH)) {
   try {
     db.games = JSON.parse(fs.readFileSync(DB_PATH, 'utf-8')).games || {}
   } catch (e) {
-    console.error('[sup] errore nel caricamento del database:', e.message)
+    console.error('[sup] database load error:', e.message)
   }
 }
 
 const saveDB = () => {
-  try { fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2)) } catch (e) { console.error('[sup] salvataggio fallito:', e.message) }
+  try { fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2)) } catch (e) { console.error('[sup] save failed:', e.message) }
 }
 
 function getGame(chat) {
@@ -333,7 +333,7 @@ function resolveArmy(game, army) {
       else if (game.players[defender].capital === army.to) game.players[defender].capital = left[0]
     }
     return {
-      text: `🏴 *${dest.name}* captureta da ${tag(owner)} against ${who}!\n${stats}\nSurvivors: ${fmtUnits(result.attSurv)}\nBuildings lost one level.${extra}`,
+      text: `🏴 *${dest.name}* captured by ${tag(owner)} against ${who}!\n${stats}\nSurvivors: ${fmtUnits(result.attSurv)}\nBuildings lost one level.${extra}`,
       mentions
     }
   }
@@ -484,7 +484,7 @@ async function settle(conn, chat) {
       if (idx < 0) continue
       t.queue.splice(idx, 1)
       addUnits(t.troops, { [ev.q.unit]: ev.q.n })
-      if (t.owner) messages.push({ text: `🪖 ${tag(t.owner)}: addestrati *${ev.q.n} ${UNITS[ev.q.unit].name}* in *${COUNTRY_MAP[ev.key].name}*.`, mentions: [t.owner] })
+      if (t.owner) messages.push({ text: `🪖 ${tag(t.owner)}: trained *${ev.q.n} ${UNITS[ev.q.unit].name}* in *${COUNTRY_MAP[ev.key].name}*.`, mentions: [t.owner] })
     } else if (ev.type === 'army') {
       const idx = game.armies.indexOf(ev.army)
       if (idx < 0) continue
@@ -495,7 +495,7 @@ async function settle(conn, chat) {
 
   if (events.length) saveDB()
   for (const msg of messages) {
-    try { await conn.sendMessage(chat, { text: msg.text, mentions: msg.mentions }) } catch (e) { console.error('[sup] invio fallito:', e.message) }
+    try { await conn.sendMessage(chat, { text: msg.text, mentions: msg.mentions }) } catch (e) { console.error('[sup] message delivery failed:', e.message) }
   }
   rearm(conn, chat)
 }
@@ -696,7 +696,7 @@ async function loadWorld() {
           break
         }
       } catch (e) {
-        console.error('[sup] download map fallito:', url, e.message)
+        console.error('[sup] map download failed:', url, e.message)
       }
     }
   }
