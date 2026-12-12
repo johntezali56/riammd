@@ -62,6 +62,7 @@ function render(data) {
   $('room-title').textContent = 'Campaign room'
   currentUser = data.user
   $('player-label').textContent = data.user
+  window.riamSetAccount?.(data.user, data.isOwner, data.room)
   const game = data.game
   currentGame = game
   const profile = game?.player
