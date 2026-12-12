@@ -60,6 +60,11 @@ const Account = mongoose.model('SupWebAccount', accountSchema)
 const CampaignInvite = mongoose.model('SupCampaignInvite', inviteSchema)
 const PhoneVerification = mongoose.model('SupPhoneVerification', verificationSchema)
 
+const aliasSchema = new mongoose.Schema({ phone:String, jid:String, room:String }, {collection:'sup_phone_aliases',versionKey:false})
+const testResetSchema = new mongoose.Schema({ phone:{type:String,unique:true}, resetAt:Date }, {collection:'sup_test_resets',versionKey:false})
+const PhoneAlias = mongoose.model('SupPhoneAlias',aliasSchema)
+const TestReset = mongoose.model('SupTestReset',testResetSchema)
+
 const sha256 = value => crypto.createHash('sha256').update(value).digest('hex')
 
 const scrypt = (password,salt) => new Promise((resolve,reject) => crypto.scrypt(password,salt,64,(err,key) => err ? reject(err) : resolve(key.toString('hex'))))
@@ -119,10 +124,13 @@ app.post('/api/auth/send-code', async (req,res) => {
   if(!allowAuthAttempt('send:'+phone,4)) return actionError(res,429,'Too many code requests. Wait 10 minutes.')
   const invite=await CampaignInvite.findOne({tokenHash:sha256(token),active:true}).lean()
   if(!invite) return actionError(res,400,'Campaign invitation is invalid. Ask the group admin for the master link.')
-  if(phone===TEST_PHONE && phone!==OWNER_PHONE) {
+
+  if(phone===TEST_PHONE && phone!==OWNER_PHONE && !(await TestReset.exists({phone}))) {
    const prior=await Account.findOne({phone}).lean()
-   const keys=[...new Set([prior?.user,phone+'@s.whatsapp.net'].filter(Boolean))]
-   await Account.deleteOne({phone}); await WebSession.deleteMany({$or:[{phone},{user:{$in:keys}}]})
+   const aliases=await PhoneAlias.find({phone,room:invite.room}).lean()
+   const keys=[...new Set([prior?.user,phone+'@s.whatsapp.net',...aliases.map(a=>a.jid)].filter(Boolean))]
+   await Account.deleteOne({phone})
+   await WebSession.deleteMany({$or:[{phone},{user:{$in:keys}}]})
    const doc=await Game.findById(invite.room).lean()
    if(doc?.state) {
     const state=doc.state
@@ -136,6 +144,7 @@ app.post('/api/auth/send-code', async (req,res) => {
     }
     await Game.updateOne({_id:invite.room},{$set:{state,updatedAt:new Date()}})
    }
+   await TestReset.create({phone,resetAt:new Date()})
   }
   if(await Account.exists({phone})) return actionError(res,409,'This number already has an account. Use Login instead.')
   await PhoneVerification.deleteMany({phone})
@@ -165,7 +174,26 @@ app.post('/api/auth/register', async (req,res) => {
   if(!challenge) return actionError(res,403,'Verify your WhatsApp number first.')
   if(await Account.exists({phone})) return actionError(res,409,'This number already has an account. Use Login.')
   const salt=crypto.randomBytes(16).toString('hex'), passwordHash=await scrypt(password,salt)
-  const account=await Account.create({phone,room:challenge.room,user:phone+'@s.whatsapp.net',salt,passwordHash})
+  const user=phone+'@s.whatsapp.net'
+  const aliases=await PhoneAlias.find({phone,room:challenge.room}).lean()
+  if(aliases.length) {
+   const doc=await Game.findById(challenge.room).lean()
+   if(doc?.state) {
+    const state=doc.state
+    for(const alias of aliases) {
+     const old=alias.jid
+     if(!old||old===user) continue
+     if(state.players?.[old]&&!state.players[user]) state.players[user]=state.players[old]
+     if(state.players) delete state.players[old]
+     for(const t of Object.values(state.territories||{})) if(t.owner===old) t.owner=user
+     for(const army of state.armies||[]) if(army.owner===old) army.owner=user
+     for(const listName of ['alliances','wars']) for(const pair of state[listName]||[]) for(let i=0;i<pair.length;i++) if(pair[i]===old) pair[i]=user
+     for(const proposal of state.proposals||[]) { if(proposal.from===old) proposal.from=user; if(proposal.to===old) proposal.to=user }
+    }
+    await Game.updateOne({_id:challenge.room},{$set:{state,updatedAt:new Date()}})
+   }
+  }
+  const account=await Account.create({phone,room:challenge.room,user,salt,passwordHash})
   await PhoneVerification.deleteMany({phone}); await createWebSession(res,account); res.json({ok:true})
  } catch(error) { console.error('[sup-web] registration:',error.message); res.status(500).json({error:'Could not create the account.'}) }
 })
