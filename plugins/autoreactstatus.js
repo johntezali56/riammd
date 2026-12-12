@@ -8,7 +8,7 @@ async function toggleStatusFeature(sock, chatId, message, args, query, ctx) {
     return;
   }
   const command = ctx.c.toLowerCase();
-  const key = command === 'autolike' ? 'AUTO_STATUS_LIKE' : 'AUTO_STATUS_REACT';
+  const key = command === 'autolike' ? 'AUTO_STATUS_LIKE' : command === 'autostatusreply' ? 'AUTO_STATUS_REPLY' : 'AUTO_STATUS_REACT';
   const value = args[0]?.toLowerCase();
   if (!value || !['on', 'off'].includes(value)) {
     await sock.sendMessage(chatId, { text: 'Usage: ' + ctx.effectivePrefix + command + ' on|off' });
@@ -20,7 +20,7 @@ async function toggleStatusFeature(sock, chatId, message, args, query, ctx) {
   await sock.sendMessage(chatId, { text: '✅ ' + command + ' is now *' + value.toUpperCase() + '*' });
 }
 
-bot({ command: ['autoreactstatus'], description: 'Automatically react to WhatsApp statuses', category: 'owner' }, toggleStatusFeature);
+bot({ command: ['autoreactstatus'], description: 'Automatically react to WhatsApp statuses', category: 'owner' }, toggleStatusFeature);\nbot({ command: ['autostatusreply'], description: 'Automatically reply to WhatsApp statuses', category: 'owner' }, toggleStatusFeature);
 bot({ command: ['autolike'], description: 'Automatically like WhatsApp statuses', category: 'owner' }, toggleStatusFeature);
 
 bot({ on: 'status' }, async ({ sock, status }) => {
