@@ -164,11 +164,32 @@ const pairTokenSchema = new mongoose.Schema({
 const SupPairToken = mongoConn.model('SupPairToken', pairTokenSchema)
 
 let mongoReady = null
+let mongoWatchStarted = false
+let activeSupremacyConn = null
 const ensureMongo = async () => {
   if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is not configured on the bot server')
   if (mongoConn.readyState === 1) return
   if (!mongoReady) mongoReady = mongoConn.openUri(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 15000 })
   try { await mongoReady } catch (e) { mongoReady = null; throw e }
+  if (!mongoWatchStarted) {
+    mongoWatchStarted = true
+    try {
+      const stream = SupGame.watch([], { fullDocument: 'updateLookup' })
+      stream.on('change', async change => {
+        const room = String(change.documentKey?._id || '')
+        if (!room) return
+        try {
+          const latest = await SupGame.findById(room).lean()
+          if (latest?.state) {
+            db.games[room] = latest.state
+            loadedMongoRooms.add(room)
+            if (activeSupremacyConn) rearm(activeSupremacyConn, room)
+          }
+        } catch (error) { console.error('[sup] live game refresh failed:', error.message) }
+      })
+      stream.on('error', error => { console.error('[sup] MongoDB game watch:', error.message); mongoWatchStarted = false })
+    } catch (error) { mongoWatchStarted = false; console.error('[sup] MongoDB live watch unavailable:', error.message) }
+  }
 }
 const saveDB = () => {
   if (mongoConn.readyState === 1) {
@@ -1078,6 +1099,7 @@ Use country names in English. Example: ${p}sup kenya info.`
 }
 
 const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => {
+  activeSupremacyConn = conn
   const p = usedPrefix || '.'
   const chat = m.chat
   const jid = m.sender
