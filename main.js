@@ -246,7 +246,7 @@ async function handleMessages(socket, update) {
             userMessage
         );
 
-        const stopPresence = message.key.fromMe ? null : await startAutoPresence(socket, chatId, context.sessionNumber);
+        const stopPresence = await startAutoPresence(socket, chatId, context.sessionNumber);
         try {
             await dispatchMessageEvents(socket, message, context);
             await executeCommand(socket, message, context);
