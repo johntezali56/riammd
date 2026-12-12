@@ -20,6 +20,7 @@ const settings = require('./settings');
 const mainHandler = require('./main');
 const { getAuthState } = require('./lib/authState');
 const { getPlugins } = require('./lib/pluginLoader');
+const { loadConfig } = require('./lib/config');
 
 
 const logger = pino({ level: process.env.LOG_LEVEL || 'silent' });
@@ -167,6 +168,8 @@ async function handleConnectionUpdate(socket, update) {
             hour12: true,
         }).format(now);
         const appVersion = require('./package.json').version || 'unknown';
+        const savedConfig = loadConfig(socket._sessionNumber);
+        const displayedMode = String(process.env.COMMAND_MODE || savedConfig.BOT_MODE || settings.commandMode || 'public').toUpperCase();
         const welcomeMessage = [
             '*╭━━〔 ' + String(settings.botName || 'RIAM-MD').toUpperCase() + ' 〕━━╮*',
             '*┃*',
@@ -174,7 +177,7 @@ async function handleConnectionUpdate(socket, update) {
             '*┃ BOT      : ' + String(settings.botName || 'Riam-MD'),
             '*┃ VERSION  : v' + appVersion,
             '*┃ PREFIX   : ' + String(settings.prefix || '.'),
-            '*┃ MODE     : ' + String(settings.commandMode || 'public').toUpperCase(),
+            '*┃ MODE     : ' + displayedMode,
             '*┃ LIBRARY  : Baileys*',
             '*┣━━━━━━━━━━━━━━━━━━━━*',
             '*┃ PLUGINS  : ' + pluginCount,
