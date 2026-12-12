@@ -132,7 +132,7 @@ function isAutoStatusEnabled(sock) {
 // View status helper
 async function viewStatus(sock, key) {
     if (key?.remoteJid === 'status@broadcast') {
-        const participant = key.participant || key.remoteJid;
+        const participant = key.participant || key.participantAlt || key.remoteJidAlt || key.remoteJid;
         const botJid = sock.user?.id
             ? (typeof sock.decodeJid === 'function' ? sock.decodeJid(sock.user.id) : sock.user.id)
             : null;
