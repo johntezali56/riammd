@@ -160,7 +160,8 @@ app.get('/api/me', requireSession, async (req, res) => {
         player,
         players: Object.keys(state.players || {}).length,
         territories,
-        armies: (state.armies || []).filter(a => a.owner === req.sup.user),
+        armies: (state.armies || []).map(a => ({ id: a.id, owner: a.owner, from: a.from, to: a.to, departAt: a.departAt, arriveAt: a.arriveAt, units: a.owner === req.sup.user ? (a.units || {}) : {} })),
+        events: (state.events || []).slice(-25),
         alliances: (state.alliances || []).filter(x => x.includes(req.sup.user)),
         wars: (state.wars || []).filter(x => x.includes(req.sup.user))
       }
