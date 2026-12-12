@@ -14,12 +14,7 @@ async function clearCommand(sock, chatId, message) {
 
         await sock.chatModify({ clear: true, lastMessages }, chatId);
 
-        await sock.sendMessage(chatId, {
-            text: '╭─❏ 「 CHAT CLEARED 」\n' +
-                '│ This chat was cleared from the linked bot account.\n' +
-                '╰───────────────\n' +
-                '> 𝐑𝐢𝐚𝐦𝐌𝐃',
-        });
+        // Success is intentionally silent so the chat remains completely empty.
     } catch (error) {
         console.error('Error clearing messages:', error);
         await sock.sendMessage(chatId, {
