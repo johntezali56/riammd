@@ -179,7 +179,7 @@ module.exports = { handleStatusUpdate };
 const { bot } = require('../lib/pluginLoader');
 
 bot({
-  command: ['autoviewstatus'],
+  command: ['autoviewstatus', 'autoview'],
   description: 'Toggle auto-view statuses',
   category: 'owner',
 }, async (sock, chatId, message, args) => {
