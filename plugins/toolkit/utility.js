@@ -27,7 +27,7 @@ bot({
 });
 
 bot({
-  command: ['npminfo', 'npmview'],
+  command: ['npminfo', 'npmview', 'packageinfo'],
   description: 'Get package information from the npm registry',
   category: 'toolkit',
 }, async (sock, chatId, message, args, query) => {
