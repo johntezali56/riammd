@@ -33,9 +33,14 @@ function escapeHtml(value) {
 
 function setOptions(id, items, selected) {
   const select = $(id)
+  if (!select) {
+    console.warn('[RIAM] Missing select element:', id)
+    return false
+  }
   const previous = selected || select.value
   select.innerHTML = items.map(item => `<option value="${escapeHtml(item.value)}">${escapeHtml(item.label)}</option>`).join('')
   if (items.some(item => item.value === previous)) select.value = previous
+  return true
 }
 
 async function loadCatalog() {
@@ -48,6 +53,7 @@ function renderActions(mine) {
   for (const id of ['build-territory','recruit-territory']) {
     setOptions(id, territories)
     const select = $(id)
+    if (!select) continue
     if (!territories.length) {
       select.innerHTML = '<option value="">No owned territory available</option>'
       select.disabled = true
@@ -61,7 +67,7 @@ function renderActions(mine) {
   for (const id of ['build-type','recruit-type']) { const select = $(id); if (select) select.disabled = !catalog }
   for (const id of ['build-form','recruit-form']) { const form = $(id); const button = form?.querySelector('button[type="submit"]'); if (button) button.disabled = !enabled }
   for (const id of ['recruit-amount']) { const input = $(id); if (input) input.disabled = !enabled }
-  if (!enabled) $('action-message').textContent = 'No territory is assigned to this account yet. Choose an available country first; building types remain visible.'
+  if (!enabled && $('action-message')) $('action-message').textContent = 'No territory is assigned to this account yet. Choose an available country first; building types remain visible.'
 }
 
 function render(data) {
