@@ -36,16 +36,16 @@ const UNITS = {
   submarine: { name: 'Submarine', branch: 'sea', att: 16, dif: 5, vel: 35, train: 14, req: ['shipyard', 1], cost: { money: 140, steel: 60, oil: 40 } },
   destroyer: { name: 'Destroyer', branch: 'sea', att: 9, dif: 7, vel: 55, train: 12, req: ['shipyard', 1], cost: { money: 120, steel: 50, oil: 30 } },
   cruiser: { name: 'Cruiser', branch: 'sea', att: 14, dif: 12, vel: 45, train: 18, req: ['shipyard', 2], cost: { money: 200, steel: 90, oil: 50 } },
-  battleship: { name: 'Cnowzzata', branch: 'sea', att: 30, dif: 25, vel: 30, train: 26, req: ['shipyard', 3], cost: { money: 400, steel: 180, oil: 90 } }
+  battleship: { name: 'Battleship', branch: 'sea', att: 30, dif: 25, vel: 30, train: 26, req: ['shipyard', 3], cost: { money: 400, steel: 180, oil: 90 } }
 }
 
 const BUILDINGS = {
-  barracks: { name: 'Barracks', hours: 6, cost: { money: 80, wood: 60 }, info: 'unlocks la cavalry, training -15% per level' },
-  workshop: { name: 'Workshop', hours: 10, cost: { money: 150, wood: 80, steel: 60 }, info: 'unlocks armored_car, artillery (lvl. 1) e carri armati (lvl. 2)' },
-  airport: { name: 'Airport', hours: 14, cost: { money: 300, steel: 150, oil: 80 }, info: 'unlocks fighter (lvl. 1) e bombardieri (lvl. 2)' },
-  shipyard: { name: 'Shipyard', hours: 14, cost: { money: 300, wood: 150, steel: 120 }, info: 'solo countries con il sea: sottomarini e destroyer (lvl. 1), incrociatori (2), cnowzzate (3)' },
-  industry: { name: 'Industry', hours: 8, cost: { money: 200, wood: 100, steel: 50 }, info: '+25% produzione per level' },
-  fortress: { name: 'Fortress', hours: 12, cost: { money: 250, steel: 120 }, info: '+20% difesa per level' }
+  barracks: { name: 'Barracks', hours: 6, cost: { money: 80, wood: 60 }, info: 'Unlocks cavalry; training time -15% per level' },
+  workshop: { name: 'Workshop', hours: 10, cost: { money: 150, wood: 80, steel: 60 }, info: 'Unlocks armored cars and artillery (level 1), tanks (level 2)' },
+  airport: { name: 'Airport', hours: 14, cost: { money: 300, steel: 150, oil: 80 }, info: 'Unlocks fighters (level 1) and bombers (level 2)' },
+  shipyard: { name: 'Shipyard', hours: 14, cost: { money: 300, wood: 150, steel: 120 }, info: 'Coastal countries only: submarines and destroyers (level 1), cruisers (level 2), battleships (level 3)' },
+  industry: { name: 'Industry', hours: 8, cost: { money: 200, wood: 100, steel: 50 }, info: '+25% production per level' },
+  fortress: { name: 'Fortress', hours: 12, cost: { money: 250, steel: 120 }, info: '+20% defense per level' }
 }
 
 const LANDLOCKED = new Set([
@@ -910,8 +910,8 @@ async function buildMapImage(conn, game) {
 
   const taken = COUNTRIES.filter((c) => game.territories[norm(c[0])]?.owner).length
   cv.rect(0, 0, MAP_W, HEAD_H, hexRgb('#121821'))
-  cv.text('SUPREMACY 888 - MAPPA', 28, 20, 3, [255, 255, 255])
-  const right = `${taken}/${COUNTRIES.length} PAESI OCCUPATI`
+  cv.text('SUPREMACY 888 - WORLD MAP', 28, 20, 3, [255, 255, 255])
+  const right = `${taken}/${COUNTRIES.length} COUNTRIES OCCUPIED`
   cv.text(right, MAP_W - 28 - right.length * 18, 20, 3, hexRgb('#c9a227'))
 
   cv.oy = HEAD_H
@@ -958,7 +958,7 @@ async function buildMapImage(conn, game) {
     kx += 26 + cv.text(label, kx + 26, 14, 2, [195, 203, 211]) + 24
   }
   cv.line(kx, 20, kx + 40, 20, [255, 255, 255], 7, 3)
-  cv.text('ESERCITO IN MARCIA', kx + 52, 14, 2, [195, 203, 211])
+  cv.text('ARMY ON THE MOVE', kx + 52, 14, 2, [195, 203, 211])
 
   if (!activePlayers.length) cv.text('NO PLAYERS: USE .SUP CHOOSE', 28, 56, 2, [141, 151, 161])
   activePlayers.forEach((id, i) => {
