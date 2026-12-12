@@ -25,6 +25,7 @@ const retryCounterCache = new NodeCache();
 const sessionDirectory = path.join(__dirname, 'session');
 
 let activeSocket;
+let activeSaveCredentials;
 let reconnectTimer;
 let shuttingDown = false;
 
@@ -259,6 +260,7 @@ async function startBot() {
     });
 
     activeSocket = socket;
+    activeSaveCredentials = saveCreds;
     registerSocketEvents(socket, saveCreds);
 
     if (!state.creds.registered) {
@@ -283,6 +285,17 @@ async function shutdown(signal) {
         reconnectTimer = null;
     }
 
+    // Persist the latest Baileys credentials before the host terminates Node.
+    // This prevents a shutdown/restart from racing an in-flight creds.update write.
+    if (typeof activeSaveCredentials === 'function') {
+        try {
+            await activeSaveCredentials();
+            console.log(chalk.green('[authState] Session credentials saved before shutdown.'));
+        } catch (error) {
+            console.error(chalk.red('[authState] Could not flush session credentials:'), error);
+        }
+    }
+
     if (activeSocket) {
         try {
             activeSocket.end(undefined);
@@ -291,6 +304,8 @@ async function shutdown(signal) {
         }
     }
 
+    // Give the socket close handler and filesystem writes a moment to settle.
+    await new Promise((resolve) => setTimeout(resolve, 500));
     process.exit(0);
 }
 
