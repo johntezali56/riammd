@@ -246,7 +246,7 @@ $('move-form').addEventListener('submit', async event => {
   const button = event.currentTarget.querySelector('button')
   button.disabled = true
   const units = {}
-  for (const unit of ['infantry','cavalry','artillery','tank','fighter','bomber','armored_car','submarine']) units[unit] = Number($('move-' + unit).value || 0)
+  for (const unit of ['infantry','cavalry','artillery','tank','fighter','bomber','armored_car','submarine','destroyer','cruiser','battleship']) units[unit] = Number($('move-' + unit).value || 0)
   try {
     const result = await request('/api/actions/move', { method: 'POST', body: JSON.stringify({
       origin: $('move-origin').value, destination: $('move-destination').value, units
