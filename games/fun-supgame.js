@@ -163,6 +163,33 @@ const pairTokenSchema = new mongoose.Schema({
 }, { collection: 'sup_pair_tokens', versionKey: false })
 const SupPairToken = mongoConn.model('SupPairToken', pairTokenSchema)
 
+const inviteSchema = new mongoose.Schema({ token:String, tokenHash:String, room:String, active:Boolean }, {collection:'sup_campaign_invites',versionKey:false})
+const verificationSchema = new mongoose.Schema({ phone:String, room:String, codeHash:String, codeToSend:String, expiresAt:Date, deliveryStatus:String, sentAt:Date, verifiedAt:Date, attempts:Number }, {collection:'sup_phone_verifications',versionKey:false})
+const SupCampaignInvite = mongoConn.model('SupCampaignInvite',inviteSchema)
+const SupPhoneVerification = mongoConn.model('SupPhoneVerification',verificationSchema)
+let verificationPoller=null, verificationPolling=false
+async function deliverPhoneVerifications() {
+ if(verificationPolling||!activeSupremacyConn||mongoConn.readyState!==1)return
+ verificationPolling=true
+ try {
+  const pending=await SupPhoneVerification.find({deliveryStatus:'pending',codeToSend:{$ne:null},expiresAt:{$gt:new Date()}}).limit(5).lean()
+  for(const item of pending) {
+   try {
+    await activeSupremacyConn.sendMessage(item.phone+'@s.whatsapp.net',{text:'🔐 RIAM SUPREMACY 888 verification code: *'+item.codeToSend+'*\\n\\nThis code expires in 5 minutes. Do not share it with anyone.'})
+    await SupPhoneVerification.updateOne({_id:item._id,deliveryStatus:'pending'},{$set:{deliveryStatus:'sent',sentAt:new Date(),codeToSend:null}})
+   } catch(error) {
+    console.error('[sup] WhatsApp verification delivery failed:',error.message)
+    await SupPhoneVerification.updateOne({_id:item._id},{$set:{deliveryStatus:'failed',codeToSend:null}})
+   }
+  }
+ } catch(error) { console.error('[sup] verification queue error:',error.message) }
+ finally { verificationPolling=false }
+}
+function startVerificationPoller() {
+ if(verificationPoller)return
+ verificationPoller=setInterval(deliverPhoneVerifications,4000); verificationPoller.unref?.(); deliverPhoneVerifications().catch(()=>{})
+}
+
 let mongoReady = null
 let mongoWatchStarted = false
 let activeSupremacyConn = null
@@ -1104,7 +1131,7 @@ function helpText(p) {
 • ${p}sup break @player
 
 *Web app*
-• ${p}sup link — secure personal browser link (after choosing a country)
+• ${p}sup link — public campaign invite link (pin it in the group)
 
 *Game*
 • ${p}sup map
@@ -1194,13 +1221,16 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   if (!sub || ['help', 'menu'].includes(sub)) return reply(helpText(p))
 
   if (sub === 'link') {
-    if (!hasEmpire) return reply(`❌ Choose your country first: ${p}sup choose <country>.`)
     const base = String(process.env.SUPREMACY_WEB_URL || '').replace(/\/+$/, '')
     if (!base) return reply('❌ The web app URL is not configured on the bot server (SUPREMACY_WEB_URL).')
-    const code = crypto.randomBytes(32).toString('base64url')
-    const hash = crypto.createHash('sha256').update(code).digest('hex')
-    await SupPairToken.create({ hash, room: chat, user: jid, expiresAt: new Date(Date.now() + 10 * 60 * 1000) })
-    return reply(`🔐 Your private Supremacy browser link (valid for 10 minutes, one use):\n${base}/?code=${code}\n\nDo not forward this link. It grants access to your player account.`)
+    let invite = await SupCampaignInvite.findOne({ room: chat, active: true }).lean()
+    if (!invite) {
+      const token = crypto.randomBytes(24).toString('base64url')
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
+      invite = await SupCampaignInvite.create({ token, tokenHash, room: chat, active: true })
+    }
+    startVerificationPoller()
+    return reply(`🌐 *RIAM SUPREMACY 888 — CAMPAIGN INVITE*\\n\\nEveryone in this campaign uses the same public link:\\n${base}/?invite=${invite.token}\\n\\nPlayers create an account with their WhatsApp number, verify it through this bot, then set a password. Pin this link in the group.`)
   }
 
   if (sub === 'map') {
@@ -1577,7 +1607,8 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
 }
 
 async function handler(conn, chat, message, args, query, context = {}) {
-  const sender = context.senderId || message?.key?.participant || message?.key?.remoteJid || ''
+  const senderAlt = message?.key?.participantAlt || message?.key?.remoteJidAlt || context.senderIdAlt || ''
+  const sender = /@s\.whatsapp\.net$/.test(String(senderAlt)) ? senderAlt : (context.senderId || message?.key?.participant || message?.key?.remoteJid || '')
   const rawMessage = message?.message || {}
   const messageContent = rawMessage.extendedTextMessage || rawMessage.imageMessage || rawMessage.videoMessage || {}
   const contextInfo = messageContent.contextInfo || rawMessage.extendedTextMessage?.contextInfo || {}
