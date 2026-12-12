@@ -209,30 +209,8 @@ app.post('/api/auth/login', async (req,res) => {
  } catch(error) { console.error('[sup-web] login:',error.message); res.status(500).json({error:'Could not log in.'}) }
 })
 
-app.post('/api/pair', async (req, res) => {
-  try {
-    const code = String(req.body?.code || '').trim()
-    if (!/^[A-Za-z0-9_-]{32,100}$/.test(code)) return res.status(400).json({ error: 'Invalid pairing code.' })
-    const pair = await PairToken.findOneAndUpdate(
-      { hash: sha256(code), usedAt: null, expiresAt: { $gt: new Date() } },
-      { $set: { usedAt: new Date() } },
-      { new: true }
-    ).lean()
-    if (!pair) return res.status(400).json({ error: 'Pairing code is invalid or expired. Generate a new one in WhatsApp.' })
-    const sessionValue = crypto.randomBytes(36).toString('base64url')
-    await WebSession.create({
-      hash: sha256(sessionValue),
-      room: pair.room,
-      user: pair.user,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      lastSeenAt: new Date()
-    })
-    res.setHeader('Set-Cookie', sessionCookie(sessionValue))
-    res.json({ ok: true })
-  } catch (error) {
-    console.error('[sup-web] pairing error:', error.message)
-    res.status(500).json({ error: 'Could not pair this browser.' })
-  }
+app.post('/api/pair', (_req, res) => {
+  res.status(410).json({ error: 'Private pairing links are disabled. Use the campaign invite and phone/password login.' })
 })
 
 app.post('/api/logout', async (req, res) => {
