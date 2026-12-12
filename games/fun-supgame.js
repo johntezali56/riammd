@@ -243,6 +243,17 @@ function formatMs(ms) {
   return [d ? `${d}d` : '', h ? `${h}h` : '', m ? `${m}m` : ''].filter(Boolean).join(' ')
 }
 
+function addPlayerXp(game, jid, amount) {
+  const player = game.players?.[jid]
+  if (!player) return
+  player.level = Math.max(1, Number(player.level || 1))
+  player.xp = Math.max(0, Number(player.xp || 0)) + Math.max(0, Math.floor(amount))
+  while (player.level < 50 && player.xp >= player.level * 250) {
+    player.xp -= player.level * 250
+    player.level += 1
+  }
+}
+
 function accrue(game, jid) {
   const player = game.players[jid]
   if (!player) return
@@ -1193,7 +1204,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     t.buildings = { ...START_BUILDINGS }
     t.queue = []
     t.build = null
-    game.players[jid] = { capital: country.key, res: { ...START_RES }, last: Date.now(), ci: Object.keys(game.players).length }
+    game.players[jid] = { capital: country.key, res: { ...START_RES }, last: Date.now(), ci: Object.keys(game.players).length, level: 1, xp: 0, inventory: {} }
     saveDB()
     return reply(`🎖️ ${tag(jid)} now leads *${country.name}*!\nStarting troops: ${fmtUnits(START_TROOPS)}\nBuildings: Barracks level 1\nResources: ${fmtRes(START_RES)}\n\nUse ${p}sup status for a summary.`, [jid])
   }
@@ -1388,13 +1399,14 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     if (bKey === 'shipyard' && COUNTRY_MAP[where.key].landlocked) return reply(`❌ ${COUNTRY_MAP[where.key].name} has no sea access.`)
     if (t.build) return reply(`❌ A construction is already in progress in ${COUNTRY_MAP[where.key].name} (${formatMs(t.build.finishAt - Date.now())}).`)
     const next = level(t, bKey) + 1
-    if (next > MAX_LEVEL) return reply(`❌ ${b.name} is already at maximum level (${MAX_LEVEL}).`)
+    if (next > MAX_LEVEL && !isGameOwner) return reply(`❌ ${b.name} is already at maximum level (${MAX_LEVEL}).`)
 
     const cost = Object.fromEntries(Object.entries(b.cost).map(([r, v]) => [r, v * next]))
-    const missing = Object.entries(cost).filter(([r, v]) => (player.res[r] || 0) < v).map(([r, v]) => `${r} (${Math.floor(player.res[r] || 0)}/${v})`)
+    const missing = isGameOwner ? [] : Object.entries(cost).filter(([r, v]) => (player.res[r] || 0) < v).map(([r, v]) => `${r} (${Math.floor(player.res[r] || 0)}/${v})`)
     if (missing.length) return reply(`❌ Insufficient resources: ${missing.join(', ')}`)
 
-    for (const [r, v] of Object.entries(cost)) player.res[r] -= v
+    if (!isGameOwner) for (const [r, v] of Object.entries(cost)) player.res[r] -= v
+    addPlayerXp(game, jid, 20)
     const ms = gameMs(game, b.hours * next)
     t.build = { type: bKey, level: next, finishAt: Date.now() + ms }
     saveDB()
@@ -1412,7 +1424,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     const t = getTerritory(game, where.key)
     const unit = UNITS[unitKey]
 
-    if (unit.req && level(t, unit.req[0]) < unit.req[1]) {
+    if (!isGameOwner && unit.req && level(t, unit.req[0]) < unit.req[1]) {
       return reply(`❌ ${unit.name} requires *${BUILDINGS[unit.req[0]].name} level ${unit.req[1]}* in ${COUNTRY_MAP[where.key].name}.\nBuild it with ${p}sup build ${unit.req[0]}`)
     }
 
@@ -1420,7 +1432,8 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     const missing = Object.entries(cost).filter(([r, v]) => (player.res[r] || 0) < v).map(([r, v]) => `${r} (${Math.floor(player.res[r] || 0)}/${v})`)
     if (missing.length) return reply(`❌ Insufficient resources: ${missing.join(', ')}`)
 
-    for (const [r, v] of Object.entries(cost)) player.res[r] -= v
+    if (!isGameOwner) for (const [r, v] of Object.entries(cost)) player.res[r] -= v
+    addPlayerXp(game, jid, 10)
     const bonusLevel = unit.req ? level(t, unit.req[0]) : level(t, 'barracks')
     const factor = Math.max(0.4, 1 - 0.15 * bonusLevel)
     const hours = Math.ceil(n / BATCH) * unit.train * factor
@@ -1439,11 +1452,12 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     if (!from || !to || from === to || !Number.isFinite(qty) || qty <= 0) {
       return reply(`❌ Usage: ${p}sup trade <from> <to> <amount>\nResources: ${RES.join(', ')}\nExample: ${p}sup trade food money 100`)
     }
-    if ((player.res[from] || 0) < qty) return reply(`❌ You only have ${Math.floor(player.res[from] || 0)} ${from}.`)
+    if (!isGameOwner && (player.res[from] || 0) < qty) return reply(`❌ You only have ${Math.floor(player.res[from] || 0)} ${from}.`)
     const gained = Math.floor(((qty * RES_VALUE[from]) / RES_VALUE[to]) * 0.9)
     if (gained < 1) return reply('❌ Amount is too low.')
-    player.res[from] -= qty
+    if (!isGameOwner) player.res[from] -= qty
     player.res[to] = Math.min(RES_CAP, (player.res[to] || 0) + gained)
+    addPlayerXp(game, jid, 5)
     saveDB()
     return reply(`🏛️ Exchanged ${qty} ${from} → *${gained} ${to}* (fee 10%).`)
   }
