@@ -131,6 +131,16 @@ function getAllMenuCommands() {
     return getCategoryGroups().flatMap(([, commands]) => commands);
 }
 
+function toBoldFont(value) {
+    return Array.from(String(value), character => {
+        const code = character.codePointAt(0);
+        if (code >= 65 && code <= 90) return String.fromCodePoint(0x1D400 + code - 65);
+        if (code >= 97 && code <= 122) return String.fromCodePoint(0x1D41A + code - 97);
+        if (code >= 48 && code <= 57) return String.fromCodePoint(0x1D7CE + code - 48);
+        return character;
+    }).join('');
+}
+
 function formatCategoryTitle(category) {
     return category
         .replace(/[_-]+/g, ' ')
@@ -145,7 +155,7 @@ function buildFullMenu(message) {
         sections.push(
             [
                 '╭─❏ 「 ' + formatCategoryTitle(category) + '」',
-                ...commands.map(command => '│ ◆ ' + command),
+                ...commands.map(command => '│ ◆ ' + toBoldFont(command)),
                 '╰───────────────',
             ].join('\n')
         );
