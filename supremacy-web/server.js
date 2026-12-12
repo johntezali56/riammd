@@ -64,7 +64,7 @@ const sha256 = value => crypto.createHash('sha256').update(value).digest('hex')
 
 const scrypt = (password,salt) => new Promise((resolve,reject) => crypto.scrypt(password,salt,64,(err,key) => err ? reject(err) : resolve(key.toString('hex'))))
 const cleanPhone = value => String(value || '').replace(/\D/g,'')
-const TEST_PHONE = '254716637803'
+const TEST_PHONE = String(process.env.SUPREMACY_TEST_PHONE || '').replace(/\D/g, '')
 const authAttempts = new Map()
 function allowAuthAttempt(key,limit=6) { const now=Date.now(), recent=(authAttempts.get(key)||[]).filter(t=>now-t<600000); if(recent.length>=limit)return false; recent.push(now); authAttempts.set(key,recent); return true }
 async function createWebSession(res,account) {
@@ -119,7 +119,6 @@ app.post('/api/auth/send-code', async (req,res) => {
   if(!allowAuthAttempt('send:'+phone,4)) return actionError(res,429,'Too many code requests. Wait 10 minutes.')
   const invite=await CampaignInvite.findOne({tokenHash:sha256(token),active:true}).lean()
   if(!invite) return actionError(res,400,'Campaign invitation is invalid. Ask the group admin for the master link.')
-  if(await Account.exists({phone})) return actionError(res,409,'This number already has an account. Use Login instead.')
   if(phone===TEST_PHONE && phone!==OWNER_PHONE) {
    const prior=await Account.findOne({phone}).lean()
    const keys=[...new Set([prior?.user,phone+'@s.whatsapp.net'].filter(Boolean))]
@@ -138,6 +137,7 @@ app.post('/api/auth/send-code', async (req,res) => {
     await Game.updateOne({_id:invite.room},{$set:{state,updatedAt:new Date()}})
    }
   }
+  if(await Account.exists({phone})) return actionError(res,409,'This number already has an account. Use Login instead.')
   await PhoneVerification.deleteMany({phone})
   const code=String(crypto.randomInt(100000,1000000))
   await PhoneVerification.create({phone,room:invite.room,codeHash:sha256(phone+':'+code),codeToSend:code,expiresAt:new Date(Date.now()+300000),deliveryStatus:'pending',attempts:0,createdAt:new Date()})
