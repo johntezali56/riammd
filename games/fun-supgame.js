@@ -1016,7 +1016,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   await settle(conn, chat)
 
   const raw = String(text || '').trim()
-  const tokens = raw.split(/\\s+/).filter(Boolean)
+  const tokens = raw.split(/\s+/).filter(Boolean)
   let sub = (tokens.shift() || '').toLowerCase()
   const commandAliases = {
     countries: 'paesi', map: 'mappa', list: 'lista', units: 'unita',
@@ -1039,7 +1039,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   }
   const arg = selectedCountry && sub === 'scegli' ? selectedCountry.name : tokens.join(' ')
   let parts = tokens.join(' ').split('|').map((s) => s.trim())
-  if (!selectedCountry) parts = raw.replace(/^\\S+\\s*/, '').split('|').map((s) => s.trim())
+  if (!selectedCountry) parts = raw.replace(/^\S+\s*/, '').split('|').map((s) => s.trim())
   const player = game.players[jid]
   const hasEmpire = Boolean(player && owned(game, jid).length)
   const target = m.mentionedJid?.[0] || m.quoted?.sender
