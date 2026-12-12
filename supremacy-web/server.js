@@ -692,7 +692,8 @@ app.post('/api/actions/loan/repay', requireSession, async (req, res) => {
 
 app.get('/api/chat', requireSession, async (req, res) => {
   const doc = await Game.findById(req.sup.room).lean()
-  const messages = (doc?.state?.chat || []).slice(-100)
+  const state = doc?.state || {}
+  const messages = (state.chat || []).slice(-100).map(m => ({ ...m, nation: state.players?.[m.user]?.capital || m.user }))
   res.json({ messages })
 })
 app.post('/api/chat', requireSession, async (req, res) => {
