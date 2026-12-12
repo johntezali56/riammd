@@ -1204,7 +1204,6 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     const baseMatch = configuredWebUrl.match(/https?:\/\/[^\s"'\\]+/i)
     const base = baseMatch ? baseMatch[0].replace(/\/+$/, '') : ''
     if (!base) return reply('❌ The web app URL is not configured on the bot server (SUPREMACY_WEB_URL).')
-    await SupCampaignInvite.updateMany({ room: chat, active: true }, { $set: { active: false } })
     const token = crypto.randomBytes(24).toString('base64url')
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
     const invite = await SupCampaignInvite.create({ token, tokenHash, room: chat, active: true })
