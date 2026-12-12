@@ -120,7 +120,12 @@ bot({
     });
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    setTimeout(() => process.exit(0), 2500);
+    // Close the WhatsApp socket without logging out, then exit non-zero so
+    // Bot-Hosting's crash-restart policy launches the updated entrypoint.
+    setTimeout(() => {
+      try { sock.end(undefined); } catch (_) {}
+      process.exit(1);
+    }, 2500);
   } catch (error) {
     console.error('[update] GitHub update failed:', error);
     await sock.sendMessage(chatId, { text: '❌ Update failed: ' + error.message });
