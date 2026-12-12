@@ -223,14 +223,14 @@ async function loadSocialPanel() {
     setOptions(id, (list || []).map(p => ({ value: p.id, label: `${p.name} (${p.territories} territories)` })), 'No other players available')
     if ([...select.options].some(o => o.value === current)) select.value = current
   }
-  const incoming = (data.incomingLoans || []).map(l => `<div class="loan-entry"><strong>Loan offer #${number(l.id)}</strong> from ${escapeHtml(l.fromName)}: ${number(l.amount)} money (repay ${number(l.repayAmount)} in ${number(l.hours)}h)<div class="loan-buttons"><button type="button" data-loan-action="accept" data-loan-id="${number(l.id)}">Accept</button><button type="button" data-loan-action="decline" data-loan-id="${number(l.id)}">Decline</button></div></div>`).join('')
-  const outgoing = (data.outgoingLoans || []).map(l => `<div class="loan-entry"><strong>Sent loan #${number(l.id)}</strong> to ${escapeHtml(l.toName)}: ${number(l.amount)} money · ${escapeHtml(l.status)}</div>`).join('')
-  const active = (data.activeLoans || []).map(l => `<div class="loan-entry"><strong>Active loan #${number(l.id)}</strong> (${escapeHtml(l.fromName)} → ${escapeHtml(l.toName)}): ${number(l.remaining)} remaining · due ${new Date(l.dueAt).toLocaleString()}${l.to === data.user ? `<div class="loan-buttons"><button type="button" data-loan-action="repay" data-loan-id="${number(l.id)}">Repay now</button></div>` : ''}</div>`).join('')
-  const history = (data.loanHistory || []).map(l => `<div class="loan-entry">Loan #${number(l.id)} (${escapeHtml(l.fromName)} → ${escapeHtml(l.toName)}): ${escapeHtml(l.status)}</div>`).join('')
+  const incoming = (data.incomingLoans || []).map(l => `<div class="loan-entry"><strong>Loan offer</strong> from ${escapeHtml(l.fromName)}: ${number(l.amount)} money (repay ${number(l.repayAmount)} by ${new Date(l.dueAt).toLocaleString()})<div class="loan-buttons"><button type="button" data-loan-action="accept" data-loan-id="${escapeHtml(l.id)}">Accept</button><button type="button" data-loan-action="decline" data-loan-id="${escapeHtml(l.id)}">Decline</button></div></div>`).join('')
+  const outgoing = (data.outgoingLoans || []).map(l => `<div class="loan-entry"><strong>Loan offer sent</strong> to ${escapeHtml(l.toName)}: ${number(l.amount)} money · ${escapeHtml(l.status)}</div>`).join('')
+  const active = (data.activeLoans || []).map(l => `<div class="loan-entry"><strong>Active loan</strong> (${escapeHtml(l.fromName)} → ${escapeHtml(l.toName)}): repay ${number(l.remaining)} money · due ${new Date(l.dueAt).toLocaleString()}${l.to === data.user ? `<div class="loan-buttons"><button type="button" data-loan-action="repay" data-loan-id="${escapeHtml(l.id)}">Repay now</button></div>` : ''}</div>`).join('')
+  const history = (data.loanHistory || []).map(l => `<div class="loan-entry">Loan (${escapeHtml(l.fromName)} → ${escapeHtml(l.toName)}): ${escapeHtml(l.status)}</div>`).join('')
   if ($('loan-list')) $('loan-list').innerHTML = [incoming, outgoing, active, history].filter(Boolean).join('') || '<p class="muted">No loans yet.</p>'
 
   const wars = (data.wars || []).map(w => `<div class="loan-entry"><strong>Active war</strong>: ${escapeHtml(w.aName)} vs ${escapeHtml(w.bName)}</div>`).join('')
-  const proposals = (data.proposals || []).map(p => `<div class="loan-entry"><strong>${escapeHtml(titleCase(p.type))} proposal #${number(p.id)}</strong> from ${escapeHtml(p.fromName)}${p.to === data.user ? `<div class="loan-buttons"><button type="button" data-diplomacy-action="accept" data-proposal-id="${number(p.id)}">Accept</button><button type="button" data-diplomacy-action="decline" data-proposal-id="${number(p.id)}">Decline</button></div>` : ''}</div>`).join('')
+  const proposals = (data.proposals || []).map(p => `<div class="loan-entry"><strong>${escapeHtml(titleCase(p.type))} proposal</strong> from ${escapeHtml(p.fromName)}${p.to === data.user ? `<div class="loan-buttons"><button type="button" data-diplomacy-action="accept" data-proposal-id="${escapeHtml(p.id)}">Accept</button><button type="button" data-diplomacy-action="decline" data-proposal-id="${escapeHtml(p.id)}">Decline</button></div>` : ''}</div>`).join('')
   const alliances = (data.alliances || []).map(a => `<div class="loan-entry"><strong>Alliance</strong>: ${escapeHtml(a.aName)} & ${escapeHtml(a.bName)}</div>`).join('')
   if ($('diplomacy-list')) $('diplomacy-list').innerHTML = [wars, proposals, alliances].filter(Boolean).join('') || '<p class="muted">No active wars or proposals.</p>'
 }
@@ -468,9 +468,12 @@ $('loan-list')?.addEventListener('click', async event => {
   const button = event.target.closest('[data-loan-action]')
   if (!button) return
   try {
-    const result = await request('/api/actions/loan/respond', {
+    const action = button.dataset.loanAction
+    const result = await request(action === 'repay' ? '/api/actions/loan/repay' : '/api/actions/loan/respond', {
       method: 'POST',
-      body: JSON.stringify({ id: Number(button.dataset.loanId), action: button.dataset.loanAction })
+      body: JSON.stringify(action === 'repay'
+        ? { loanId: button.dataset.loanId }
+        : { offerId: button.dataset.loanId, accept: action === 'accept' })
     })
     if ($('social-message')) $('social-message').textContent = result.message || 'Loan updated.'
     await load()
@@ -535,7 +538,7 @@ $('diplomacy-list')?.addEventListener('click', async event => {
   try {
     const result = await request('/api/actions/diplomacy/respond', {
       method: 'POST',
-      body: JSON.stringify({ id: Number(button.dataset.proposalId), action: button.dataset.diplomacyAction })
+      body: JSON.stringify({ proposalId: button.dataset.proposalId, accept: button.dataset.diplomacyAction === 'accept' })
     })
     if ($('diplomacy-message')) $('diplomacy-message').textContent = result.message || 'Diplomacy updated.'
     await load()
