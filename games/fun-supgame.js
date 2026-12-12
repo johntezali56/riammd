@@ -53,7 +53,7 @@ const BUILDINGS = {
 
 const LANDLOCKED = new Set([
   'Switzerland', 'Austria', 'Hungary', 'Czechia', 'Slovakia', 'Luxembourg', 'Belarus', 'Moldova', 'Serbia',
-  'North Macedonia', 'Kazakhstan', 'Uzbekistan', 'Afghanistan', 'Nepal', 'Mongolia', 'Mali', 'Bolivia', 'Ethiopia'
+  'North Macedonia', 'Uganda', 'Kazakhstan', 'Uzbekistan', 'Afghanistan', 'Nepal', 'Mongolia', 'Mali', 'Bolivia', 'Ethiopia'
 ])
 
 const COUNTRIES = [
@@ -76,7 +76,7 @@ const COUNTRIES = [
   ['Kazakhstan', 51.2, 71.4, 398], ['Uzbekistan', 41.3, 69.2, 860], ['Thailand', 13.8, 100.5, 764], ['Vietnam', 21.0, 105.8, 704],
   ['Indonesia', -6.2, 106.8, 360], ['Philippines', 14.6, 121.0, 608], ['Malaysia', 3.1, 101.7, 458], ['Myanmar', 19.8, 96.1, 104],
   ['Morocco', 34.0, -6.8, 504], ['Algeria', 36.8, 3.1, 12], ['Tunisia', 36.8, 10.2, 788], ['Libya', 32.9, 13.2, 434],
-  ['Sudan', 15.6, 32.5, 729], ['Ethiopia', 9.0, 38.7, 231], ['Kenya', -1.3, 36.8, 404], ['Tanzania', -6.8, 39.3, 834],
+  ['Sudan', 15.6, 32.5, 729], ['Ethiopia', 9.0, 38.7, 231], ['Kenya', -1.3, 36.8, 404], ['Uganda', 0.3, 32.6, 800], ['Tanzania', -6.8, 39.3, 834],
   ['Nigeria', 9.1, 7.5, 566], ['Ghana', 5.6, -0.2, 288], ["Ivory Coast", 6.8, -5.3, 384], ['Senegal', 14.7, -17.5, 686],
   ['Mali', 12.6, -8.0, 466], ['Republic of the Congo', -4.3, 15.3, 180], ['Angola', -8.8, 13.2, 24], ['South Africa', -25.7, 28.2, 710],
   ['Mozambique', -25.97, 32.6, 508], ['Madagascar', -18.9, 47.5, 450], ['Cameroon', 3.9, 11.5, 120], ['Somalia', 2.0, 45.3, 706],
