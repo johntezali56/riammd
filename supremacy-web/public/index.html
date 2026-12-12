@@ -15,10 +15,10 @@
   </header>
   <main>
     <section id="auth-screen" class="panel pair-panel">
-      <div class="eyebrow">RIAM SUPREMACY 888 · SECURE ACCESS</div><h1>Enter the campaign.</h1><p>Log in or create an account with your WhatsApp number.</p>
+      <div class="eyebrow">RIAM SUPREMACY 888 · SECURE ACCESS</div><h1>Enter the campaign.</h1><p>Log in or create an account using your phone number and password.</p>
       <div class="auth-tabs"><button id="show-login" type="button" class="quiet">Login</button><button id="show-register" type="button" class="quiet">Create account</button></div>
       <form id="login-form"><label for="login-phone">WhatsApp number (with country code)</label><input id="login-phone" inputmode="tel" autocomplete="tel" maxlength="15" required placeholder="2547XXXXXXXX"><label for="login-password">Password</label><input id="login-password" type="password" maxlength="6" autocomplete="current-password" required placeholder="Password (max 6 characters)"><button type="submit">Login</button></form>
-      <form id="register-form" hidden><label for="register-phone">WhatsApp number (with country code)</label><input id="register-phone" inputmode="tel" autocomplete="tel" maxlength="15" required placeholder="2547XXXXXXXX"><button id="send-code" type="button">Send WhatsApp verification code</button><label for="register-code">Six-digit verification code</label><input id="register-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code sent by the bot"><button id="verify-code" type="button" class="quiet">Verify number</button><label for="register-password">Create password (maximum 6 characters)</label><input id="register-password" type="password" minlength="4" maxlength="6" autocomplete="new-password" required placeholder="4–6 characters"><button type="submit">Create account</button></form>
+      <form id="register-form" hidden><label for="register-phone">Phone number (with country code)</label><input id="register-phone" inputmode="tel" autocomplete="tel" maxlength="15" required placeholder="2547XXXXXXXX"><label for="register-password">Create password (4–6 characters)</label><input id="register-password" type="password" minlength="4" maxlength="6" autocomplete="new-password" required placeholder="Create your password"><button type="submit">Create account</button></form>
       <p id="auth-message" class="hint" role="status"></p><div id="auth-error" class="error" role="alert"></div>
     </section>
 
