@@ -272,7 +272,9 @@ async function handleMessages(socket, update) {
             console.error('[messages] Failed to process message:', error);
         } finally {
             if (stopPresence) {
-                await new Promise(resolve => setTimeout(resolve, 2500));
+                // Keep the selected presence visible long enough for WhatsApp
+                // clients to render it consistently (typing OR recording).
+                await new Promise(resolve => setTimeout(resolve, 7000));
                 await stopPresence();
             }
         }
