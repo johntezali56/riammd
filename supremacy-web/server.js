@@ -10,7 +10,7 @@ const PORT = Number(process.env.PORT || 3000)
 const MONGODB_URI = process.env.MONGODB_URI
 const SESSION_SECRET = process.env.SESSION_SECRET
 
-const OWNER_PHONE = '254754350471'
+const OWNER_PHONE = String(process.env.SUPREMACY_OWNER_PHONE || '').replace(/\D/g, '')
 const REWARD_INTERVAL_MS = 20 * 60 * 1000
 const MAX_PLAYER_LEVEL = 50
 
