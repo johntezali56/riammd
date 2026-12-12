@@ -379,6 +379,8 @@ function resolveArmy(game, army) {
 
   if (result.attWins) {
     seize(t, owner, result.attSurv)
+    addPlayerXp(game, owner, 100)
+    if (defender) addPlayerXp(game, defender, 20)
     let extra = ''
     if (defender) {
       const left = owned(game, defender)
@@ -1429,7 +1431,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     }
 
     const cost = Object.fromEntries(Object.entries(unit.cost).map(([r, v]) => [r, v * n]))
-    const missing = Object.entries(cost).filter(([r, v]) => (player.res[r] || 0) < v).map(([r, v]) => `${r} (${Math.floor(player.res[r] || 0)}/${v})`)
+    const missing = isGameOwner ? [] : Object.entries(cost).filter(([r, v]) => (player.res[r] || 0) < v).map(([r, v]) => `${r} (${Math.floor(player.res[r] || 0)}/${v})`)
     if (missing.length) return reply(`❌ Insufficient resources: ${missing.join(', ')}`)
 
     if (!isGameOwner) for (const [r, v] of Object.entries(cost)) player.res[r] -= v
