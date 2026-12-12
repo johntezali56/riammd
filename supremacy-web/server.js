@@ -44,6 +44,7 @@ const sessionSchema = new mongoose.Schema({
   hash: { type: String, required: true, unique: true },
   room: { type: String, required: true },
   user: { type: String, required: true },
+  phone: { type: String, default: '' },
   expiresAt: { type: Date, required: true, index: { expires: 0 } },
   lastSeenAt: { type: Date, default: Date.now }
 }, { collection: 'sup_web_sessions', versionKey: false })
@@ -52,7 +53,25 @@ const Game = mongoose.model('SupGame', gameSchema)
 const PairToken = mongoose.model('SupPairToken', tokenSchema)
 const WebSession = mongoose.model('SupWebSession', sessionSchema)
 
+const accountSchema = new mongoose.Schema({ phone:{type:String,required:true,unique:true}, room:{type:String,required:true}, user:{type:String,required:true}, salt:{type:String,required:true}, passwordHash:{type:String,required:true}, createdAt:{type:Date,default:Date.now} }, {collection:'sup_web_accounts',versionKey:false})
+const inviteSchema = new mongoose.Schema({ tokenHash:{type:String,required:true,unique:true}, room:{type:String,required:true}, active:{type:Boolean,default:true} }, {collection:'sup_campaign_invites',versionKey:false})
+const verificationSchema = new mongoose.Schema({ phone:String, room:String, codeHash:String, codeToSend:String, expiresAt:Date, deliveryStatus:String, sentAt:Date, verifiedAt:Date, attempts:Number, createdAt:Date }, {collection:'sup_phone_verifications',versionKey:false})
+const Account = mongoose.model('SupWebAccount', accountSchema)
+const CampaignInvite = mongoose.model('SupCampaignInvite', inviteSchema)
+const PhoneVerification = mongoose.model('SupPhoneVerification', verificationSchema)
+
 const sha256 = value => crypto.createHash('sha256').update(value).digest('hex')
+
+const scrypt = (password,salt) => new Promise((resolve,reject) => crypto.scrypt(password,salt,64,(err,key) => err ? reject(err) : resolve(key.toString('hex'))))
+const cleanPhone = value => String(value || '').replace(/\D/g,'')
+const TEST_PHONE = '254716637803'
+const authAttempts = new Map()
+function allowAuthAttempt(key,limit=6) { const now=Date.now(), recent=(authAttempts.get(key)||[]).filter(t=>now-t<600000); if(recent.length>=limit)return false; recent.push(now); authAttempts.set(key,recent); return true }
+async function createWebSession(res,account) {
+ const value=crypto.randomBytes(36).toString('base64url')
+ await WebSession.create({hash:sha256(value),room:account.room,user:account.user,phone:account.phone,expiresAt:new Date(Date.now()+604800000),lastSeenAt:new Date()})
+ res.setHeader('Set-Cookie',sessionCookie(value))
+}
 const safeEqual = (a, b) => {
   const x = Buffer.from(String(a))
   const y = Buffer.from(String(b))
@@ -69,7 +88,7 @@ async function requireSession(req, res, next) {
     if (!raw) return res.status(401).json({ error: 'Pair this browser with WhatsApp first.' })
     const session = await WebSession.findOne({ hash: sha256(raw), expiresAt: { $gt: new Date() } }).lean()
     if (!session) return res.status(401).json({ error: 'Session expired. Generate a new link in WhatsApp.' })
-    req.sup = { room: session.room, user: session.user, sessionHash: sha256(raw), isOwner: String(session.user).split('@')[0].split(':')[0].replace(/\D/g, '') === OWNER_PHONE }
+    req.sup = { room: session.room, user: session.user, phone: session.phone || cleanPhone(session.user), sessionHash: sha256(raw), isOwner: (session.phone || cleanPhone(session.user)) === OWNER_PHONE }
     next()
   } catch (error) {
     console.error('[sup-web] session error:', error.message)
@@ -91,6 +110,76 @@ app.get('/api/events', requireSession, (req, res) => {
 })
 
 app.get('/healthz', (_req, res) => res.json({ ok: true, service: 'riam-supremacy-web' }))
+
+
+app.post('/api/auth/send-code', async (req,res) => {
+ try {
+  const phone=cleanPhone(req.body?.phone), token=String(req.body?.invite||'')
+  if(!/^\d{10,15}$/.test(phone)) return actionError(res,400,'Enter a valid WhatsApp number with country code.')
+  if(!allowAuthAttempt('send:'+phone,4)) return actionError(res,429,'Too many code requests. Wait 10 minutes.')
+  const invite=await CampaignInvite.findOne({tokenHash:sha256(token),active:true}).lean()
+  if(!invite) return actionError(res,400,'Campaign invitation is invalid. Ask the group admin for the master link.')
+  if(await Account.exists({phone})) return actionError(res,409,'This number already has an account. Use Login instead.')
+  if(phone===TEST_PHONE && phone!==OWNER_PHONE) {
+   const prior=await Account.findOne({phone}).lean()
+   const keys=[...new Set([prior?.user,phone+'@s.whatsapp.net'].filter(Boolean))]
+   await Account.deleteOne({phone}); await WebSession.deleteMany({$or:[{phone},{user:{$in:keys}}]})
+   const doc=await Game.findById(invite.room).lean()
+   if(doc?.state) {
+    const state=doc.state
+    for(const key of keys) {
+     if(state.players) delete state.players[key]
+     for(const t of Object.values(state.territories||{})) if(t.owner===key) { t.owner=null; t.troops={infantry:10}; t.buildings={}; t.queue=[]; t.build=null }
+     state.armies=(state.armies||[]).filter(a=>a.owner!==key)
+     state.alliances=(state.alliances||[]).filter(x=>!x.includes(key))
+     state.wars=(state.wars||[]).filter(x=>!x.includes(key))
+     state.proposals=(state.proposals||[]).filter(x=>x.from!==key&&x.to!==key)
+    }
+    await Game.updateOne({_id:invite.room},{$set:{state,updatedAt:new Date()}})
+   }
+  }
+  await PhoneVerification.deleteMany({phone})
+  const code=String(crypto.randomInt(100000,1000000))
+  await PhoneVerification.create({phone,room:invite.room,codeHash:sha256(phone+':'+code),codeToSend:code,expiresAt:new Date(Date.now()+300000),deliveryStatus:'pending',attempts:0,createdAt:new Date()})
+  res.json({ok:true,message:'A verification code is being sent to your WhatsApp. It expires in 5 minutes.'})
+ } catch(error) { console.error('[sup-web] verification request:',error.message); res.status(500).json({error:'Could not request a verification code.'}) }
+})
+app.post('/api/auth/verify', async (req,res) => {
+ try {
+  const phone=cleanPhone(req.body?.phone), code=String(req.body?.code||'').trim()
+  if(!/^\d{10,15}$/.test(phone)||!/^\d{6}$/.test(code)) return actionError(res,400,'Enter the phone number and six-digit code.')
+  const challenge=await PhoneVerification.findOne({phone,expiresAt:{$gt:new Date()},verifiedAt:null}).sort({createdAt:-1})
+  if(!challenge) return actionError(res,400,'Code expired or not found. Request a new code.')
+  if(challenge.attempts>=5) return actionError(res,429,'Too many incorrect attempts. Request a new code.')
+  if(!safeEqual(challenge.codeHash,sha256(phone+':'+code))) { await PhoneVerification.updateOne({_id:challenge._id},{$inc:{attempts:1}}); return actionError(res,400,'Incorrect verification code.') }
+  await PhoneVerification.updateOne({_id:challenge._id},{$set:{verifiedAt:new Date(),codeToSend:null}})
+  res.json({ok:true,message:'WhatsApp number verified.'})
+ } catch(error) { console.error('[sup-web] verification check:',error.message); res.status(500).json({error:'Could not verify this number.'}) }
+})
+app.post('/api/auth/register', async (req,res) => {
+ try {
+  const phone=cleanPhone(req.body?.phone), password=String(req.body?.password||'')
+  if(!/^\d{10,15}$/.test(phone)) return actionError(res,400,'Enter a valid WhatsApp number.')
+  if(password.length<4||password.length>6) return actionError(res,400,'Password must be 4 to 6 characters.')
+  const challenge=await PhoneVerification.findOne({phone,verifiedAt:{$ne:null},expiresAt:{$gt:new Date()}}).sort({createdAt:-1}).lean()
+  if(!challenge) return actionError(res,403,'Verify your WhatsApp number first.')
+  if(await Account.exists({phone})) return actionError(res,409,'This number already has an account. Use Login.')
+  const salt=crypto.randomBytes(16).toString('hex'), passwordHash=await scrypt(password,salt)
+  const account=await Account.create({phone,room:challenge.room,user:phone+'@s.whatsapp.net',salt,passwordHash})
+  await PhoneVerification.deleteMany({phone}); await createWebSession(res,account); res.json({ok:true})
+ } catch(error) { console.error('[sup-web] registration:',error.message); res.status(500).json({error:'Could not create the account.'}) }
+})
+app.post('/api/auth/login', async (req,res) => {
+ try {
+  const phone=cleanPhone(req.body?.phone), password=String(req.body?.password||'')
+  if(!/^\d{10,15}$/.test(phone)||password.length>6||!allowAuthAttempt('login:'+phone,8)) return actionError(res,429,'Login details invalid or too many attempts.')
+  const account=await Account.findOne({phone}).lean()
+  if(!account) return actionError(res,401,'Number or password is incorrect.')
+  const candidate=await scrypt(password,account.salt)
+  if(!safeEqual(candidate,account.passwordHash)) return actionError(res,401,'Number or password is incorrect.')
+  await createWebSession(res,account); res.json({ok:true})
+ } catch(error) { console.error('[sup-web] login:',error.message); res.status(500).json({error:'Could not log in.'}) }
+})
 
 app.post('/api/pair', async (req, res) => {
   try {
@@ -160,6 +249,7 @@ app.get('/api/me', requireSession, async (req, res) => {
     res.json({
       room: req.sup.room,
       user: req.sup.user,
+      phone: req.sup.phone,
       isOwner: req.sup.isOwner,
       game: {
         speed: state.speed || 6,
