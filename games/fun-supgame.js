@@ -1096,8 +1096,15 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   }
 
   if (sub === 'buildings') {
-    const lines = Object.values(BUILDINGS).map((b) => `*${b.name}* — ${b.info}\nCost lvl. 1: ${fmtRes(b.cost)} (×level) · ⏱️ ${b.hours}h (×level)`)
-    return reply(`🏗️ *Buildings* (max level ${MAX_LEVEL})\n\n${lines.join('\n\n')}\n\nUse ${p}sup build <building> [| territory]`)
+    if (selectedCountry) {
+      const territory = getTerritory(game, selectedCountry.key)
+      if (territory.owner !== jid) return reply(`❌ You do not own ${selectedCountry.name}.`)
+      const built = Object.entries(territory.buildings).map(([key, lv]) => `${BUILDINGS[key].name}: level ${lv}`)
+      if (territory.build) built.push(`${BUILDINGS[territory.build.type].name}: building level ${territory.build.level}, ready in ${formatMs(territory.build.finishAt - Date.now())}`)
+      return reply(`🏗️ *${selectedCountry.name} buildings*\\n\\n${built.join('\\n') || 'No buildings built yet.'}`)
+    }
+    const lines = Object.values(BUILDINGS).map((b) => `*${b.name}* — ${b.info}\\nCost level 1: ${fmtRes(b.cost)} (×level) · ⏱️ ${b.hours}h (×level)`)
+    return reply(`🏗️ *Buildings* (max level ${MAX_LEVEL})\\n\\n${lines.join('\\n\\n')}\\n\\nUse ${p}sup build <building> [| territory]`)
   }
 
   if (sub === 'choose') {
@@ -1244,8 +1251,12 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   }
 
   if (sub === 'troops') {
-    const lines = owned(game, jid).map((k) => `*${COUNTRY_MAP[k].name}*${k === player.capital ? ' 🏛️' : ''}\n${fmtUnits(game.territories[k].troops)}`)
-    return reply(`🪖 *Your troops*\n\n${lines.join('\n\n')}`)
+    if (selectedCountry) {
+      const territory = getTerritory(game, selectedCountry.key)
+      return reply(`🪖 *${selectedCountry.name} troops*\\n\\nOwner: ${territory.owner ? tag(territory.owner) : 'Neutral'}\\n${fmtUnits(territory.troops)}`, territory.owner ? [territory.owner] : [])
+    }
+    const lines = owned(game, jid).map((k) => `*${COUNTRY_MAP[k].name}*${k === player.capital ? ' 🏛️' : ''}\\n${fmtUnits(game.territories[k].troops)}`)
+    return reply(`🪖 *Your troops*\\n\\n${lines.join('\\n\\n')}`)
   }
 
   if (sub === 'armies' || sub === 'eserciti') {
