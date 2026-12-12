@@ -1024,7 +1024,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   const tokens = raw.split(/\s+/).filter(Boolean)
   let sub = (tokens.shift() || '').toLowerCase()
   const commandAliases = {
-    countries: 'countries', map: 'map', list: 'list', units: 'unita',
+    countries: 'countries', map: 'map', list: 'list', units: 'units',
     buildings: 'buildings', constructions: 'constructions', choose: 'choose', leaderboard: 'leaderboard',
     speed: 'speed', status: 'status', troops: 'troops', armies: 'armies',
     queue: 'queue', build: 'build', recruit: 'recruit', trade: 'trade',
@@ -1158,7 +1158,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   if (sub === 'speed') {
     if (!canAdmin) return reply('👑 Only admins can use this command.')
     const value = parseFloat(String(tokens[0] || '').replace(',', '.'))
-    if (!Number.isFinite(value) || value <= 0 || value > 1000) return reply(`❌ Use: ${p}sup speed <game hours per real minute> (now: ${game.speed})`)
+    if (!Number.isFinite(value) || value <= 0 || value > 1000) return reply(`❌ Usage: ${p}sup speed <game hours per real minute> (now: ${game.speed})`)
     for (const id of Object.keys(game.players)) accrue(game, id)
     game.speed = value
     saveDB()
@@ -1344,7 +1344,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     const from = RES.find((r) => r.startsWith(norm(tokens[0])))
     const to = RES.find((r) => r.startsWith(norm(tokens[1])))
     if (!from || !to || from === to || !Number.isFinite(qty) || qty <= 0) {
-      return reply(`❌ Use: ${p}sup trade <da> <a> <amount>\nResources: ${RES.join(', ')}\nExample: ${p}sup trade food money 100`)
+      return reply(`❌ Usage: ${p}sup trade <from> <to> <amount>\nResources: ${RES.join(', ')}\nExample: ${p}sup trade food money 100`)
     }
     if ((player.res[from] || 0) < qty) return reply(`❌ You only have ${Math.floor(player.res[from] || 0)} ${from}.`)
     const gained = Math.floor(((qty * RES_VALUE[from]) / RES_VALUE[to]) * 0.9)
