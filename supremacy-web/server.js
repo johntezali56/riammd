@@ -285,6 +285,66 @@ const countryNames = [
 const countryKey = value => normalize(value)
 function countryHash(value) { let hash = 2166136261; for (const ch of String(value)) { hash ^= ch.charCodeAt(0); hash = Math.imul(hash, 16777619) } return hash >>> 0 }
 function ensureWorldTerritory(state, key) { state.territories ||= {}; if (!state.territories[key]) state.territories[key] = { owner: null, troops: { infantry: 10 + (countryHash(key) % 21) }, buildings: {}, queue: [], build: null }; return state.territories[key] }
+
+const COUNTRY_ISO2 = {"United Kingdom":"gb","Ireland":"ie","France":"fr","Spain":"es","Portugal":"pt","Italy":"it","Germany":"de","Belgium":"be","Netherlands":"nl","Luxembourg":"lu","Switzerland":"ch","Austria":"at","Hungary":"hu","Czechia":"cz","Slovakia":"sk","Poland":"pl","Denmark":"dk","Norway":"no","Sweden":"se","Finland":"fi","Iceland":"is","Estonia":"ee","Latvia":"lv","Lithuania":"lt","Belarus":"by","Ukraine":"ua","Moldova":"md","Romania":"ro","Bulgaria":"bg","Serbia":"rs","Croatia":"hr","Slovenia":"si","Bosnia and Herzegovina":"ba","Montenegro":"me","North Macedonia":"mk","Albania":"al","Greece":"gr","Turkey":"tr","Russia":"ru","Saudi Arabia":"sa","Iraq":"iq","Iran":"ir","Syria":"sy","Israel":"il","Egypt":"eg","Yemen":"ye","Oman":"om","United Arab Emirates":"ae","Afghanistan":"af","Pakistan":"pk","India":"in","Bangladesh":"bd","Sri Lanka":"lk","Nepal":"np","China":"cn","Japan":"jp","South Korea":"kr","North Korea":"kp","Mongolia":"mn","Kazakhstan":"kz","Uzbekistan":"uz","Thailand":"th","Vietnam":"vn","Indonesia":"id","Philippines":"ph","Malaysia":"my","Myanmar":"mm","Morocco":"ma","Algeria":"dz","Tunisia":"tn","Libya":"ly","Sudan":"sd","Ethiopia":"et","Kenya":"ke","Uganda":"ug","Tanzania":"tz","Nigeria":"ng","Ghana":"gh","Ivory Coast":"ci","Senegal":"sn","Mali":"ml","Republic of the Congo":"cg","Angola":"ao","South Africa":"za","Mozambique":"mz","Madagascar":"mg","Cameroon":"cm","Somalia":"so","United States":"us","Canada":"ca","Mexico":"mx","Cuba":"cu","Brazil":"br","Argentina":"ar","Chile":"cl","Peru":"pe","Colombia":"co","Venezuela":"ve","Bolivia":"bo","Australia":"au","New Zealand":"nz"}
+app.get('/api/countries', requireSession, async (req, res) => {
+  try {
+    const doc = await Game.findById(req.sup.room).lean()
+    if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+    const state = doc.state
+    const existing = state.players?.[req.sup.user]
+    const countries = countryNames.map(name => {
+      const key = countryKey(name)
+      const territory = state.territories?.[key]
+      const ownerReserved = name === 'Kenya' && !req.sup.isOwner
+      const ownerOnly = req.sup.isOwner && name !== 'Kenya'
+      return { key, name, iso2: COUNTRY_ISO2[name] || '', available: !existing && !territory?.owner && !ownerReserved && !ownerOnly, selected: existing?.capital === key }
+    })
+    res.json({ countries, selected: existing?.capital || null, isOwner: req.sup.isOwner })
+  } catch (error) {
+    console.error('[sup-web] country list:', error.message)
+    actionError(res, 500, 'Could not load available countries.')
+  }
+})
+app.post('/api/actions/choose-country', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const state = doc.state
+      state.players ||= {}
+      if (state.players[req.sup.user]) return actionError(res, 409, 'Your account already has a country.')
+      const requested = countryKey(req.body?.country)
+      const name = countryNames.find(item => countryKey(item) === requested)
+      if (!name) return actionError(res, 400, 'Choose a country from the available list.')
+      if (req.sup.isOwner && name !== 'Kenya') return actionError(res, 403, 'The game owner account is reserved for Kenya.')
+      if (!req.sup.isOwner && name === 'Kenya') return actionError(res, 403, 'Kenya is reserved for the game owner.')
+      const key = countryKey(name)
+      const territory = ensureWorldTerritory(state, key)
+      if (territory.owner) return actionError(res, 409, 'That country has already been selected by another player.')
+      territory.owner = req.sup.user
+      territory.troops = { infantry: 20, artillery: 2 }
+      territory.buildings = { barracks: 1 }
+      territory.queue = []
+      territory.build = null
+      state.players[req.sup.user] = {
+        capital: key,
+        res: { money: 800, food: 400, wood: 300, steel: 200, oil: 100 },
+        last: Date.now(),
+        ci: Object.keys(state.players).length,
+        level: 1,
+        xp: 0,
+        inventory: {}
+      }
+      const conflict = await saveActionState(req.sup.room, doc, state, res)
+      if (conflict) return
+      res.json({ ok: true, message: name + ' is now your nation.', country: key })
+    })
+  } catch (error) {
+    console.error('[sup-web] choose country:', error.message)
+    if (!res.headersSent) actionError(res, 500, 'Could not select that country.')
+  }
+})
 const MAX_LEVEL = 3
 const BATCH = 5
 const gameDuration = (speed, hours) => (hours / speed) * 60000
@@ -321,7 +381,7 @@ app.post('/api/actions/build', requireSession, async (req, res) => {
       if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
       const state = doc.state
       const player = state.players?.[req.sup.user]
-      if (!player) return actionError(res, 403, 'Choose a country in WhatsApp before using browser actions.')
+      if (!player) return actionError(res, 403, 'Choose a country from the country list before using game actions.')
       const key = countryKey(req.body?.territory)
       const territory = state.territories?.[key]
       if (!territory || territory.owner !== req.sup.user) return actionError(res, 403, 'You can only build in your own territory.')
@@ -355,7 +415,7 @@ app.post('/api/actions/recruit', requireSession, async (req, res) => {
       if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
       const state = doc.state
       const player = state.players?.[req.sup.user]
-      if (!player) return actionError(res, 403, 'Choose a country in WhatsApp before recruiting.')
+      if (!player) return actionError(res, 403, 'Choose a country from the country list before recruiting.')
       const key = countryKey(req.body?.territory)
       const territory = state.territories?.[key]
       if (!territory || territory.owner !== req.sup.user) return actionError(res, 403, 'You can only recruit in your own territory.')
@@ -391,7 +451,7 @@ app.post('/api/actions/trade', requireSession, async (req, res) => {
       if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
       const state = doc.state
       const player = state.players?.[req.sup.user]
-      if (!player) return actionError(res, 403, 'Choose a country in WhatsApp before trading.')
+      if (!player) return actionError(res, 403, 'Choose a country from the country list before trading.')
       const from = String(req.body?.from || '')
       const to = String(req.body?.to || '')
       const amount = Number(req.body?.amount)
@@ -480,7 +540,7 @@ app.post('/api/actions/request', requireSession, async (req, res) => {
       const doc = await Game.findById(req.sup.room).lean()
       if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
       const state = doc.state
-      if (!state.players?.[req.sup.user]) return actionError(res, 403, 'Choose a country before requesting resources.')
+      if (!state.players?.[req.sup.user]) return actionError(res, 403, 'Choose a country from the country list before requesting resources.')
       const resource = String(req.body?.resource || '').toLowerCase()
       const amount = Number(req.body?.amount)
       const allowed = [...RESOURCES, 'infantry', 'cavalry', 'artillery', 'fighter', 'building']
@@ -520,12 +580,13 @@ app.post('/api/admin/grant', requireSession, async (req, res) => {
       const target = String(req.body?.user || '')
       const resource = String(req.body?.resource || '').toLowerCase()
       const amount = Number(req.body?.amount)
-      const allowed = [...RESOURCES, 'infantry', 'cavalry', 'armored_car', 'artillery', 'tank', 'fighter', 'bomber', 'submarine', 'destroyer', 'cruiser', 'battleship', 'building', 'building_barracks', 'building_workshop', 'building_airport', 'building_shipyard', 'building_industry', 'building_fortress']
+      const allowed = [...RESOURCES, 'xp', 'infantry', 'cavalry', 'armored_car', 'artillery', 'tank', 'fighter', 'bomber', 'submarine', 'destroyer', 'cruiser', 'battleship', 'building', 'building_barracks', 'building_workshop', 'building_airport', 'building_shipyard', 'building_industry', 'building_fortress']
       const player = state.players?.[target]
       if (!player) return actionError(res, 404, 'Player not found in this campaign.')
       if (!allowed.includes(resource) || !Number.isInteger(amount) || amount < 1 || amount > 1000000000) return actionError(res, 400, 'Invalid grant amount or resource.')
       playerProgress(player)
       if (RESOURCES.includes(resource)) player.res[resource] = Number(player.res?.[resource] || 0) + amount
+      else if (resource === 'xp') addXp(player, amount)
       else if (resource === 'building' || resource.startsWith('building_')) {
         const capital = player.capital
         const territory = state.territories?.[capital]
@@ -579,7 +640,7 @@ app.post('/api/actions/reward/claim', requireSession, async (req, res) => {
       const doc = await Game.findById(req.sup.room).lean()
       if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
       const player = doc.state.players?.[req.sup.user]
-      if (!player) return actionError(res, 403, 'Choose a country before claiming rewards.')
+      if (!player) return actionError(res, 403, 'Choose a country from the country list before claiming rewards.')
       playerProgress(player)
       const now = Date.now()
       const availableAt = Number(player.lastRewardAt || 0) + REWARD_INTERVAL_MS
@@ -630,8 +691,8 @@ app.post('/api/actions/transfer', requireSession, async (req, res) => {
       const amount = Number(req.body?.amount)
       if (!from || !target || targetId === req.sup.user) return actionError(res, 404, 'Select another player in this campaign.')
       if (!RESOURCES.includes(resource) || !Number.isInteger(amount) || amount < 1 || amount > 100000000) return actionError(res, 400, 'Invalid resource or amount.')
-      if (Number(from.res?.[resource] || 0) < amount) return actionError(res, 400, 'Not enough resources to transfer.')
-      from.res[resource] -= amount
+      if (!req.sup.isOwner && Number(from.res?.[resource] || 0) < amount) return actionError(res, 400, 'Not enough resources to transfer.')
+      if (!req.sup.isOwner) from.res[resource] -= amount
       target.res ||= {}
       target.res[resource] = Number(target.res[resource] || 0) + amount
       const conflict = await saveActionState(req.sup.room, doc, state, res)
