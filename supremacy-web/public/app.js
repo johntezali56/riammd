@@ -52,7 +52,7 @@ function renderActions(mine) {
   }
   const enabled = mine.length > 0
   document.querySelectorAll('.action-form select,.action-form input,.action-form button').forEach(el => { el.disabled = !enabled })
-  if (!enabled) $('action-message').textContent = 'Choose a country in the WhatsApp group before using nation controls.'
+  if (!enabled) $('action-message').textContent = 'Choose a country above before using nation controls.'
 }
 
 function render(data) {
@@ -67,6 +67,9 @@ function render(data) {
   const game = data.game
   currentGame = game
   const profile = game?.player
+  const nationPicker = $('nation-picker')
+  if (nationPicker) nationPicker.hidden = Boolean(profile)
+  if (!profile && game) loadCountryPicker().catch(error => { $('country-message').textContent = error.message })
   if (profile) {
     const level = Number(profile.level || 1)
     const xp = Number(profile.xp || 0)
@@ -88,7 +91,7 @@ function render(data) {
     $('armies').textContent = '0'
     $('speed').textContent = '—'
     $('territory-list').innerHTML = '<p class="muted">The campaign has not been initialized in this group yet.</p>'
-    $('resources').innerHTML = '<p class="muted">Choose a country in WhatsApp to establish your nation.</p>'
+    $('resources').innerHTML = '<p class="muted">Choose a country above to establish your nation.</p>'
     renderActions([])
     return
   }
@@ -117,6 +120,32 @@ function render(data) {
   $('event-list').innerHTML = (game.events || []).slice(-20).reverse().map(e => '<div class="event-item"><small>' + new Date(e.at).toLocaleString() + '</small><p>' + escapeHtml(e.text) + '</p></div>').join('') || '<p class="muted">No recent events.</p>'
   renderActions(mine)
 }
+
+
+async function loadCountryPicker() {
+  const data = await request('/api/countries')
+  const host = $('country-options')
+  if (!host) return
+  host.innerHTML = data.countries.map(country => {
+    const flag = country.iso2 ? '<img src="https://flagcdn.com/w40/' + country.iso2 + '.png" alt="" width="24" height="18" loading="lazy">' : ''
+    return '<button type="button" class="country-choice" data-country="' + escapeHtml(country.key) + '" ' + (!country.available ? 'disabled' : '') + '>' + flag + '<span>' + escapeHtml(country.name) + '</span>' + (!country.available ? '<small>' + (country.selected ? 'YOUR NATION' : 'UNAVAILABLE') + '</small>' : '') + '</button>'
+  }).join('')
+}
+$('country-options')?.addEventListener('click', async event => {
+  const button = event.target.closest('button[data-country]')
+  if (!button || button.disabled) return
+  button.disabled = true
+  $('country-message').textContent = 'Establishing your nation…'
+  try {
+    const result = await request('/api/actions/choose-country', { method: 'POST', body: JSON.stringify({ country: button.dataset.country }) })
+    $('country-message').textContent = result.message
+    await load()
+  } catch (error) {
+    $('country-message').textContent = error.message
+    button.disabled = false
+    await loadCountryPicker().catch(() => {})
+  }
+})
 
 function connectLiveUpdates() {
   if (liveEvents) return
@@ -179,7 +208,7 @@ submitAction('trade-form','/api/actions/trade',() => ({ from:$('trade-from').val
 
 async function loadSocialPanel() {
   const data = await request('/api/social')
-  const options = data.players.map(p => ({ value: p.user, label: (p.capital || 'Unassigned') + ' · L' + p.level + ' · ' + p.user }))
+  const options = data.players.map(p => ({ value: p.user, label: (p.capital || 'Unassigned') + ' · L' + p.level + ' · ' + (p.capital || p.user) }))
   for (const id of ['transfer-player','loan-player','war-player','diplomacy-player']) {
     const select = $(id)
     const previous = select.value
@@ -208,7 +237,7 @@ async function loadChat() {
 
 async function loadAdminPanel() {
   const data = await request('/api/admin/players')
-  const options = data.players.map(p => ({ value: p.user, label: (p.capital || 'Unassigned') + ' · L' + p.level + ' · ' + p.user }))
+  const options = data.players.map(p => ({ value: p.user, label: (p.capital || 'Unassigned') + ' · L' + p.level + ' · ' + (p.capital || p.user) }))
   for (const id of ['admin-player','level-player']) {
     const select = $(id)
     const previous = select.value
