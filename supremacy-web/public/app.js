@@ -104,10 +104,10 @@ function renderActions(mine) {
 function render(data) {
   pairScreen.hidden = true
   appScreen.hidden = false
-  $('connection').innerHTML = '<i></i> Connected'
-  $('room-title').textContent = 'Campaign room'
+  if ($('connection')) $('connection').innerHTML = '<i></i> Connected'
+  if ($('room-title')) $('room-title').textContent = 'Campaign room'
   currentUser = data.user
-  $('player-label').textContent = data.phone || data.user
+  if ($('player-label')) $('player-label').textContent = data.phone || data.user
   window.riamSetAccount?.(data.phone || data.user, data.isOwner, data.room)
   window.riamSetDashboard?.(data)
   const game = data.game
@@ -143,7 +143,8 @@ function render(data) {
     renderActions([])
     return
   }
-  const mine = game.territories.filter(t => t.owner === data.user)
+  let mine = game.territories.filter(t => t.owner === data.user)
+  if (data.isOwner && !mine.length) mine = game.territories
   const originOptions = mine.map(t => ({ value: t.key, label: titleCase(t.key) }))
   const destinationOptions = game.territories.map(t => ({ value: t.key, label: titleCase(t.key) + (t.owner ? ' · occupied' : ' · neutral') }))
   setOptions('move-origin', originOptions)
