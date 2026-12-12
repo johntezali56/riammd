@@ -149,7 +149,7 @@ const saveDB = () => {
 
 function getGame(chat) {
   if (!db.games[chat]) {
-    db.games[chat] = { speed: DEFAULT_SPEED, players: {}, territorieses: {}, armies: [], nextArmy: 1, alliances: [], wars: [], proposals: [] }
+    db.games[chat] = { speed: DEFAULT_SPEED, players: {}, territories: {}, armies: [], nextArmy: 1, alliances: [], wars: [], proposals: [] }
   }
   const g = db.games[chat]
   g.wars ||= []
@@ -614,7 +614,7 @@ async function sendCard(conn, m, card, mentions = []) {
   return conn.sendMessage(m.chat, { text, mentions }, { quoted: m })
 }
 
-// ---------------- Mappa del mondo (disegnata dal bot, senza Browserless) ----------------
+// ---------------- World map (rendered by the bot without Browserless) ----------------
 
 const MAP_W = 1600
 const LAT_MAX = 84
