@@ -93,8 +93,8 @@
     "cli-color": "2.0.4"
   },
   "allowScripts": {
-    "@whiskeysockets/baileys@7.0.0-rc13": true,
-    "es5-ext@0.10.64": true,
-    "protobufjs@6.8.8 || 7.6.6": true
+    "@whiskeysockets/baileys": true,
+    "es5-ext": true,
+    "protobufjs": true
   }
 }
