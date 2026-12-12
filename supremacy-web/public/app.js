@@ -258,7 +258,7 @@ async function loadAdminPanel() {
 
 function connectLiveUpdates() {
   if (eventSource) return
-  eventSource = new EventSource('/api/stream')
+  eventSource = new EventSource('/api/events')
   eventSource.addEventListener('update', () => load().catch(() => {}))
   eventSource.onerror = () => {
     eventSource?.close()
@@ -566,7 +566,7 @@ $('chat-form')?.addEventListener('submit', async event => {
   const input = $('chat-input')
   if (!input?.value.trim()) return
   try {
-    await request('/api/chat', { method: 'POST', body: JSON.stringify({ text: input.value.trim() }) })
+    await request('/api/chat', { method: 'POST', body: JSON.stringify({ message: input.value.trim() }) })
     input.value = ''
     await loadChat()
   } catch (error) {
