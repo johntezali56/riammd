@@ -43,7 +43,7 @@ const BUILDINGS = {
   barracks: { name: 'Barracks', hours: 6, cost: { money: 80, wood: 60 }, info: 'unlocks la cavalry, training -15% per level' },
   workshop: { name: 'Workshop', hours: 10, cost: { money: 150, wood: 80, steel: 60 }, info: 'unlocks armored_car, artillery (lvl. 1) e carri armati (lvl. 2)' },
   airport: { name: 'Airport', hours: 14, cost: { money: 300, steel: 150, oil: 80 }, info: 'unlocks fighter (lvl. 1) e bombardieri (lvl. 2)' },
-  shipyard: { name: 'Shipyard', hours: 14, cost: { money: 300, wood: 150, steel: 120 }, info: 'solo paesi con il sea: sottomarini e destroyer (lvl. 1), incrociatori (2), cnowzzate (3)' },
+  shipyard: { name: 'Shipyard', hours: 14, cost: { money: 300, wood: 150, steel: 120 }, info: 'solo countries con il sea: sottomarini e destroyer (lvl. 1), incrociatori (2), cnowzzate (3)' },
   industry: { name: 'Industry', hours: 8, cost: { money: 200, wood: 100, steel: 50 }, info: '+25% produzione per level' },
   fortress: { name: 'Fortress', hours: 12, cost: { money: 250, steel: 120 }, info: '+20% difesa per level' }
 }
@@ -149,7 +149,7 @@ const saveDB = () => {
 
 function getGame(chat) {
   if (!db.games[chat]) {
-    db.games[chat] = { speed: DEFAULT_SPEED, players: {}, territories: {}, armies: [], nextArmy: 1, alliances: [], wars: [], proposals: [] }
+    db.games[chat] = { speed: DEFAULT_SPEED, players: {}, territorieses: {}, armies: [], nextArmy: 1, alliances: [], wars: [], proposals: [] }
   }
   const g = db.games[chat]
   g.wars ||= []
@@ -160,15 +160,15 @@ function getGame(chat) {
 }
 
 function getTerritory(game, key) {
-  let t = game.territories[key]
-  if (!t) t = game.territories[key] = { owner: null, troops: { infantry: 10 + (hashString(key) % 21) } }
+  let t = game.territorieses[key]
+  if (!t) t = game.territorieses[key] = { owner: null, troops: { infantry: 10 + (hashString(key) % 21) } }
   t.buildings ||= {}
   t.queue ||= []
   if (t.build === undefined) t.build = null
   return t
 }
 
-const owned = (game, jid) => Object.keys(game.territories).filter((k) => game.territories[k].owner === jid)
+const owned = (game, jid) => Object.keys(game.territorieses).filter((k) => game.territorieses[k].owner === jid)
 const tag = (jid) => `@${String(jid).split('@')[0]}`
 const pairHas = (list, a, b) => list.some((p) => p.includes(a) && p.includes(b))
 const allied = (game, a, b) => pairHas(game.alliances, a, b)
@@ -283,7 +283,7 @@ function resolveArmy(game, army) {
   const homeKey = () => (owned(game, owner).includes(army.from) ? army.from : owned(game, owner)[0])
 
   if (!player || !homeKey()) {
-    return { text: `💀 L'esercito di ${tag(owner)} diretto in *${dest.name}* si è disperso: non ha più territories.`, mentions }
+    return { text: `💀 The army of ${tag(owner)} diretto in *${dest.name}* has disbanded: it no longer controls any territorieses.`, mentions }
   }
 
   const t = getTerritory(game, army.to)
@@ -314,11 +314,11 @@ function resolveArmy(game, army) {
     if (r.win) {
       addUnits(getTerritory(game, homeKey()).troops, r.attSurv)
       return {
-        text: `🚢 Bombardamento navale su *${dest.name}* di ${tag(owner)} contro ${who}!\n${stats}\nDifensori rimasti: ${fmtUnits(r.defSurv)}\nLa flotta è rientrata (${fmtUnits(r.attSurv)}). Per conquistare servono troops di land.`,
+        text: `🚢 Naval bombardment of *${dest.name}* by ${tag(owner)} against ${who}!\n${stats}\nDefenders remaining: ${fmtUnits(r.defSurv)}\nThe fleet returned (${fmtUnits(r.attSurv)}). Ground troops are required to capture territory.`,
         mentions
       }
     }
-    return { text: `🌊 La flotta di ${tag(owner)} was repelled by *${dest.name}* e distrutta.\n${stats}`, mentions }
+    return { text: `🌊 The fleet of ${tag(owner)} was repelled by *${dest.name}* and destroyed.\n${stats}`, mentions }
   }
 
   const result = battle(army.units, t.troops, fort)
@@ -329,18 +329,18 @@ function resolveArmy(game, army) {
     let extra = ''
     if (defender) {
       const left = owned(game, defender)
-      if (!left.length) extra = `\n💀 ${tag(defender)} has lost all territories and has been eliminated.`
+      if (!left.length) extra = `\n💀 ${tag(defender)} has lost all territorieses and has been eliminated.`
       else if (game.players[defender].capital === army.to) game.players[defender].capital = left[0]
     }
     return {
-      text: `🏴 *${dest.name}* conquistata da ${tag(owner)} contro ${who}!\n${stats}\nSopravvissuti: ${fmtUnits(result.attSurv)}\nGli edifici hanno perso un level.${extra}`,
+      text: `🏴 *${dest.name}* conquistata da ${tag(owner)} contro ${who}!\n${stats}\nSopravvissuti: ${fmtUnits(result.attSurv)}\nGli buildings hanno perso un level.${extra}`,
       mentions
     }
   }
 
   t.troops = result.defSurv
   return {
-    text: `🛡️ ${tag(owner)} failed to attack *${dest.name}* contro ${who}.\n${stats}\nL'esercito è stato distrutto. Difensori rimasti: ${fmtUnits(result.defSurv)}`,
+    text: `🛡️ ${tag(owner)} failed to attack *${dest.name}* contro ${who}.\n${stats}\nL'esercito è status distrutto. Defenders remaining: ${fmtUnits(result.defSurv)}`,
     mentions
   }
 }
@@ -355,7 +355,7 @@ const LEGACY_COUNTRY_KEYS = {
   "italia": "italy",
   "germania": "germany",
   "belgio": "belgium",
-  "paesibassi": "netherlands",
+  "countriesbassi": "netherlands",
   "lussemburgo": "luxembourg",
   "svizzera": "switzerland",
   "ungheria": "hungary",
@@ -412,8 +412,8 @@ function remapKeys(source, mapping) {
 function migrateLegacySave() {
   let changed = false
   for (const game of Object.values(db.games || {})) {
-    const territories = {}
-    for (const [oldKey, territory] of Object.entries(game.territories || {})) {
+    const territorieses = {}
+    for (const [oldKey, territory] of Object.entries(game.territorieses || {})) {
       const key = LEGACY_COUNTRY_KEYS[oldKey] || oldKey
       if (key !== oldKey) changed = true
       const oldTroops = JSON.stringify(territory.troops || {})
@@ -423,9 +423,9 @@ function migrateLegacySave() {
       if (oldTroops !== JSON.stringify(territory.troops) || oldBuildings !== JSON.stringify(territory.buildings)) changed = true
       for (const item of territory.queue || []) if (LEGACY_UNIT_KEYS[item.unit]) { item.unit = LEGACY_UNIT_KEYS[item.unit]; changed = true }
       if (territory.build && LEGACY_BUILDING_KEYS[territory.build.type]) { territory.build.type = LEGACY_BUILDING_KEYS[territory.build.type]; changed = true }
-      territories[key] = territory
+      territorieses[key] = territory
     }
-    game.territories = territories
+    game.territorieses = territorieses
     for (const player of Object.values(game.players || {})) {
       const oldResources = JSON.stringify(player.res || {})
       player.res = remapKeys(player.res, LEGACY_RESOURCE_KEYS)
@@ -449,7 +449,7 @@ let restored = false
 
 function dueEvents(game, now) {
   const events = []
-  for (const [key, t0] of Object.entries(game.territories)) {
+  for (const [key, t0] of Object.entries(game.territorieses)) {
     const t = getTerritory(game, key)
     if (t.build && t.build.finishAt <= now) events.push({ at: t.build.finishAt, type: 'build', key })
     for (const q of t.queue) if (q.finishAt <= now) events.push({ at: q.finishAt, type: 'train', key, q })
@@ -472,7 +472,7 @@ async function settle(conn, chat) {
       const { type, level: lv } = t.build
       t.buildings[type] = lv
       t.build = null
-      if (t.owner) messages.push({ text: `🏗️ ${tag(t.owner)}: *${BUILDINGS[type].name}* level ${lv} completata in *${COUNTRY_MAP[ev.key].name}*.`, mentions: [t.owner] })
+      if (t.owner) messages.push({ text: `🏗️ ${tag(t.owner)}: *${BUILDINGS[type].name}* level ${lv} completed in *${COUNTRY_MAP[ev.key].name}*.`, mentions: [t.owner] })
     } else if (ev.type === 'train') {
       const t = getTerritory(game, ev.key)
       const idx = t.queue.indexOf(ev.q)
@@ -502,7 +502,7 @@ function rearm(conn, chat) {
   const game = db.games[chat]
   if (!game) return
   const times = game.armies.map((a) => a.arriveAt)
-  for (const t of Object.values(game.territories)) {
+  for (const t of Object.values(game.territorieses)) {
     if (t.build) times.push(t.build.finishAt)
     for (const q of t.queue || []) times.push(q.finishAt)
   }
@@ -584,7 +584,7 @@ function cardHtml({ title, sub, rows }) {
     h1 { margin-top: 14px; font-size: 38px; }
     .sub { margin-top: 6px; color: #9aa3ad; font-size: 16px; }
     .rows { margin-top: 22px; }
-    .row { display: flex; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 20px; }
+    .row { display: flex; justify-content: speace-between; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 20px; }
     .k { color: #b9c0c8; }
     .v { font-weight: 700; text-align: right; max-width: 480px; }
     .foot { margin-top: 20px; color: #6f7882; font-size: 13px; font-weight: 600; }
@@ -691,14 +691,14 @@ async function loadWorld() {
           break
         }
       } catch (e) {
-        console.error('[sg] download mappa fallito:', url, e.message)
+        console.error('[sg] download map fallito:', url, e.message)
       }
     }
   }
   try {
     world = topo ? decodeTopology(topo) : null
   } catch (e) {
-    console.error('[sg] mappa non decodificabile:', e.message)
+    console.error('[sg] map non decodificabile:', e.message)
     world = null
   }
   return world
@@ -903,7 +903,7 @@ async function buildMapImage(conn, game) {
   const footH = 56 + legendRows * 34
   const cv = new Canvas(MAP_W, HEAD_H + MAP_H + footH, hexRgb('#0b1520'))
 
-  const taken = COUNTRIES.filter((c) => game.territories[norm(c[0])]?.owner).length
+  const taken = COUNTRIES.filter((c) => game.territorieses[norm(c[0])]?.owner).length
   cv.rect(0, 0, MAP_W, HEAD_H, hexRgb('#121821'))
   cv.text('SUPREMACY 888 - MAPPA', 28, 20, 3, [255, 255, 255])
   const right = `${taken}/${COUNTRIES.length} PAESI OCCUPATI`
@@ -918,7 +918,7 @@ async function buildMapImage(conn, game) {
     for (const c of COUNTRIES) {
       const rings = w.byIso.get(c[3])
       if (!rings) continue
-      const t = game.territories[norm(c[0])]
+      const t = game.territorieses[norm(c[0])]
       cv.polygon(rings, t?.owner ? colorOf[t.owner] || [136, 136, 136] : hexRgb('#2f9e5b'), border)
     }
   }
@@ -936,7 +936,7 @@ async function buildMapImage(conn, game) {
 
   for (const c of COUNTRIES) {
     const [x, y] = project(c[2], c[1])
-    const t = game.territories[norm(c[0])]
+    const t = game.territorieses[norm(c[0])]
     if (t?.owner) {
       cv.circle(x, y, 5, colorOf[t.owner] || [255, 255, 255], [255, 255, 255])
       cv.text(c[0], x + 9, y - 7, 2, [255, 255, 255], [11, 15, 20])
@@ -1019,12 +1019,12 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   const tokens = raw.split(/\s+/).filter(Boolean)
   let sub = (tokens.shift() || '').toLowerCase()
   const commandAliases = {
-    countries: 'paesi', map: 'mappa', list: 'lista', units: 'unita',
-    buildings: 'edifici', choose: 'scegli', leaderboard: 'classifica',
-    speed: 'velocita', status: 'stato', troops: 'truppe', armies: 'eserciti',
-    queue: 'coda', build: 'costruisci', recruit: 'recluta', trade: 'scambia',
-    move: 'muovi', attack: 'attacca', alliance: 'alleanza', accept: 'accetta',
-    break: 'rompi', war: 'guerra', peace: 'pace'
+    countries: 'countries', map: 'map', list: 'list', units: 'unita',
+    buildings: 'buildings', choose: 'choose', leaderboard: 'leaderboard',
+    speed: 'speed', status: 'status', troops: 'troops', armies: 'eserciti',
+    queue: 'queue', build: 'build', recruit: 'recruit', trade: 'trade',
+    move: 'move', attack: 'attack', alliance: 'alliance', accept: 'accept',
+    break: 'break', war: 'war', peace: 'peace'
   }
   let selectedCountry = null
   const possibleCountry = findCountry(tokens[0] || '')
@@ -1037,7 +1037,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   } else {
     sub = commandAliases[sub] || sub
   }
-  const arg = selectedCountry && sub === 'scegli' ? selectedCountry.name : tokens.join(' ')
+  const arg = selectedCountry && sub === 'choose' ? selectedCountry.name : tokens.join(' ')
   let parts = tokens.join(' ').split('|').map((s) => s.trim())
   if (!selectedCountry) parts = raw.replace(/^\S+\s*/, '').split('|').map((s) => s.trim())
   const player = game.players[jid]
@@ -1050,39 +1050,39 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   const resolveTerritory = (q) => {
     if (!q) return { key: selectedCountry?.key || capitalOf() }
     const r = findCountry(q)
-    if (!r.country) return { error: r.matches?.length ? `❓ Intendevi: ${r.matches.slice(0, 8).join(', ')}?` : '❌ Territory not found.' }
-    if (game.territories[r.country.key]?.owner !== jid) return { error: `❌ ${r.country.name} is not yours.` }
+    if (!r.country) return { error: r.matches?.length ? `❓ Did you mean: ${r.matches.slice(0, 8).join(', ')}?` : '❌ Territory not found.' }
+    if (game.territorieses[r.country.key]?.owner !== jid) return { error: `❌ ${r.country.name} is not yours.` }
     return { key: r.country.key }
   }
 
   if (!sub || ['help', 'aiuto', 'menu'].includes(sub)) return reply(helpText(p))
 
-  if (sub === 'paesi' || sub === 'mappa') {
+  if (sub === 'countries' || sub === 'map') {
     await conn.sendMessage(chat, { react: { text: '🗺️', key: m.key } }).catch(() => {})
     try {
       const map = await buildMapImage(conn, game)
-      const note = map.hasShapes ? '' : '\n(cartina dei confini non scaricata: mostro i punti sulle capitali)'
+      const note = map.hasShapes ? '' : '\n(country borders could not be loaded; showing capital locations)'
       return conn.sendMessage(chat, { image: map.buffer, caption: `🗺️ ${map.taken}/${COUNTRIES.length} countries occupied${note}` }, { quoted: m })
     } catch (e) {
-      console.error('[sg] mappa fallita:', e)
+      console.error('[sg] map fallita:', e)
       const ids = Object.keys(game.players).filter((id) => owned(game, id).length)
       const lines = ids.map((id) => `${tag(id)}: ${owned(game, id).map((k) => COUNTRY_MAP[k].name).join(', ')}`)
-      return reply(`🗺️ Map unavailable (${String(e.message).slice(0, 120)}).\n\n${lines.join('\n') || 'No players.'}\n\nUse ${p}sg lista per l'elenco.`, ids)
+      return reply(`🗺️ Map unavailable (${String(e.message).slice(0, 120)}).\n\n${lines.join('\n') || 'No players.'}\n\nUse ${p}sg list per l'elenco.`, ids)
     }
   }
 
-  if (sub === 'lista') {
+  if (sub === 'list') {
     const perPage = 25
     const pages = Math.ceil(COUNTRIES.length / perPage)
     const page = Math.min(pages, Math.max(1, parseInt(tokens[0], 10) || 1))
     const list = COUNTRIES.slice((page - 1) * perPage, page * perPage).map(([name], i) => {
-      const t = game.territories[norm(name)]
+      const t = game.territorieses[norm(name)]
       return `${(page - 1) * perPage + i + 1}. ${t?.owner ? '🔴' : '🟢'} ${name}`
     })
-    return reply(`🌍 *Countries* (${page}/${pages})\n\n${list.join('\n')}\n\nNext page: ${p}sg lista ${page < pages ? page + 1 : 1}`)
+    return reply(`🌍 *Countries* (${page}/${pages})\n\n${list.join('\n')}\n\nNext page: ${p}sg list ${page < pages ? page + 1 : 1}`)
   }
 
-  if (sub === 'unita' || sub === 'unità') {
+  if (sub === 'unita' || sub === 'units') {
     const lines = Object.values(UNITS).map((u) => {
       const req = u.req ? `${BUILDINGS[u.req[0]].name} lvl. ${u.req[1]}` : 'none'
       return `*${u.name}* (${u.branch})\n⚔️ ${u.att} · 🛡️ ${u.dif} · 🚶 ${u.vel} km/h · ⏱️ ${u.train}h ogni ${BATCH}\nRequires: ${req}\n${fmtRes(u.cost)}`
@@ -1090,15 +1090,15 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     return reply(`📖 *Units*\n\n${lines.join('\n\n')}\n\n_Minigame stats, not official values. Costs are per unit._`)
   }
 
-  if (sub === 'edifici') {
+  if (sub === 'buildings') {
     const lines = Object.values(BUILDINGS).map((b) => `*${b.name}* — ${b.info}\nCost lvl. 1: ${fmtRes(b.cost)} (×level) · ⏱️ ${b.hours}h (×level)`)
-    return reply(`🏗️ *Buildings* (max level ${MAX_LEVEL})\n\n${lines.join('\n\n')}\n\nUse ${p}sg costruisci <edificio> [| territorieso]`)
+    return reply(`🏗️ *Buildings* (max level ${MAX_LEVEL})\n\n${lines.join('\n\n')}\n\nUse ${p}sup build <building> [| territory]`)
   }
 
-  if (sub === 'scegli') {
-    if (hasEmpire) return reply(`❌ You already have a country. Use ${p}sg stato per vederla.`)
+  if (sub === 'choose') {
+    if (hasEmpire) return reply(`❌ You already have a country. Use ${p}sg status per vederla.`)
     const { country, matches } = findCountry(arg)
-    if (!country) return reply(matches?.length ? `❓ Intendevi: ${matches.slice(0, 8).join(', ')}?` : `❌ Country not found. Use ${p}sg paesi.`)
+    if (!country) return reply(matches?.length ? `❓ Did you mean: ${matches.slice(0, 8).join(', ')}?` : `❌ Country not found. Use ${p}sup countries.`)
     const t = getTerritory(game, country.key)
     if (t.owner) return reply(`❌ *${country.name}* is already occupied by ${tag(t.owner)}.`, [t.owner])
 
@@ -1109,12 +1109,12 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     t.build = null
     game.players[jid] = { capital: country.key, res: { ...START_RES }, last: Date.now(), ci: Object.keys(game.players).length }
     saveDB()
-    return reply(`🎖️ ${tag(jid)} now leads *${country.name}*!\nStarting troops: ${fmtUnits(START_TROOPS)}\nBuildings: Caserma lvl. 1\nResources: ${fmtRes(START_RES)}\n\nUse ${p}sg stato per il riepilogo.`, [jid])
+    return reply(`🎖️ ${tag(jid)} now leads *${country.name}*!\nStarting troops: ${fmtUnits(START_TROOPS)}\nBuildings: Barracks level 1\nResources: ${fmtRes(START_RES)}\n\nUse ${p}sup status for a summary.`, [jid])
   }
 
   if (sub === 'info') {
     const { country, matches } = findCountry(arg)
-    if (!country) return reply(matches?.length ? `❓ Intendevi: ${matches.slice(0, 8).join(', ')}?` : '❌ Country not found.')
+    if (!country) return reply(matches?.length ? `❓ Did you mean: ${matches.slice(0, 8).join(', ')}?` : '❌ Country not found.')
     const t = getTerritory(game, country.key)
     const prod = Object.fromEntries(RES.map((r) => [r, Math.round(BASE_PROD[r] * country.richness * 10) / 10]))
     let line = `🌍 *${country.name}*${country.landlocked ? ' (senza sbocco sul sea)' : ''}\nOwner: ${t.owner ? tag(t.owner) : 'None (neutral garrison)'}\nProduction per game hour: ${fmtRes(prod)}`
@@ -1123,34 +1123,34 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     if (hasEmpire) {
       const from = COUNTRY_MAP[capitalOf()]
       const km = Math.round(distanceKm(from, country))
-      line += `\n\nFrom your capital: ${km} km\nFanteria: ${formatMs(travelMs(game, from.key, country.key, { infantry: 1 }))} · Cavalleria: ${formatMs(travelMs(game, from.key, country.key, { cavalry: 1 }))} · Caccia: ${formatMs(travelMs(game, from.key, country.key, { fighter: 1 }))}`
+      line += `\n\nFrom your capital: ${km} km\nInfantry: ${formatMs(travelMs(game, from.key, country.key, { infantry: 1 }))} · Cavalry: ${formatMs(travelMs(game, from.key, country.key, { cavalry: 1 }))} · Fighter: ${formatMs(travelMs(game, from.key, country.key, { fighter: 1 }))}`
     }
     return reply(line, t.owner ? [t.owner] : [])
   }
 
-  if (sub === 'classifica') {
+  if (sub === 'leaderboard') {
     const rows = Object.keys(game.players)
       .map((id) => {
         const keys = owned(game, id)
-        const troops = keys.reduce((s, k) => s + totalUnits(game.territories[k].troops), 0)
-        return { id, territories: keys.length, troops }
+        const troops = keys.reduce((s, k) => s + totalUnits(game.territorieses[k].troops), 0)
+        return { id, territorieses: keys.length, troops }
       })
-      .filter((x) => x.territories)
-      .sort((a, b) => b.territories - a.territories || b.troops - a.troops)
-    if (!rows.length) return reply(`ℹ️ No players. Inizia con ${p}sg scegli <paese>`)
+      .filter((x) => x.territorieses)
+      .sort((a, b) => b.territorieses - a.territorieses || b.troops - a.troops)
+    if (!rows.length) return reply(`ℹ️ No players. Start with ${p}sup <country> choose`)
     const medals = ['🥇', '🥈', '🥉']
-    const lines = rows.slice(0, 10).map((r, i) => `${medals[i] || `${i + 1}.`} ${tag(r.id)} — ${r.territories} territories, ${r.troops} troops`)
+    const lines = rows.slice(0, 10).map((r, i) => `${medals[i] || `${i + 1}.`} ${tag(r.id)} — ${r.territorieses} territorieses, ${r.troops} troops`)
     return reply(`🏆 *Leaderboard*\n\n${lines.join('\n')}`, rows.map((r) => r.id))
   }
 
-  if (sub === 'velocita' || sub === 'velocità') {
+  if (sub === 'speed' || sub === 'velocità') {
     if (!canAdmin) return reply('👑 Only admins can use this command.')
     const value = parseFloat(String(tokens[0] || '').replace(',', '.'))
-    if (!Number.isFinite(value) || value <= 0 || value > 1000) return reply(`❌ Use: ${p}sg velocita <ore di gioco per minuto reale> (now: ${game.speed})`)
+    if (!Number.isFinite(value) || value <= 0 || value > 1000) return reply(`❌ Use: ${p}sg speed <ore di gioco per minuto reale> (now: ${game.speed})`)
     for (const id of Object.keys(game.players)) accrue(game, id)
     game.speed = value
     saveDB()
-    return reply(`⏩ Velocità impostata a *${value}* ore di gioco per minuto reale.`)
+    return reply(`⏩ Game speed set to *${value}* game hours per real minute.`)
   }
 
   if (sub === 'reset') {
@@ -1163,14 +1163,14 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     return reply('🗑️ Game has been reset.')
   }
 
-  if (!hasEmpire) return reply(`❌ Non hai una nazione. Choose one with ${p}sg scegli <paese>`)
+  if (!hasEmpire) return reply(`❌ You do not own a country. Choose one with ${p}sg choose <country>`)
 
-  if (['alleanza', 'accetta', 'rompi', 'guerra', 'pace'].includes(sub)) {
-    if (sub === 'accetta') {
+  if (['alliance', 'accept', 'break', 'war', 'peace'].includes(sub)) {
+    if (sub === 'accept') {
       const idx = game.proposals.findIndex((x) => x.to === jid)
       if (idx < 0) return reply('ℹ️ You have no pending proposals.')
       const [prop] = game.proposals.splice(idx, 1)
-      if (prop.type === 'pace') {
+      if (prop.type === 'peace') {
         game.wars = game.wars.filter((x) => !(x.includes(prop.from) && x.includes(prop.to)))
         saveDB()
         return reply(`🕊️ Peace signed between ${tag(prop.from)} e ${tag(prop.to)}.`, [prop.from, prop.to])
@@ -1185,23 +1185,23 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
       return reply(`❌ Mention a player who owns a country: ${p}sg ${sub} @utente`)
     }
 
-    if (sub === 'guerra') {
-      if (allied(game, jid, target)) return reply(`❌ You are allies: first use ${p}sg rompi @utente.`)
+    if (sub === 'war') {
+      if (allied(game, jid, target)) return reply(`❌ You are allies: first use ${p}sg break @utente.`)
       if (atWar(game, jid, target)) return reply('ℹ️ You are already at war.')
       game.wars.push([jid, target])
       saveDB()
       return reply(`⚔️ *GUERRA!* ${tag(jid)} declares war on ${tag(target)}!`, [jid, target])
     }
 
-    if (sub === 'pace') {
+    if (sub === 'peace') {
       if (!atWar(game, jid, target)) return reply('ℹ️ You are not at war.')
-      game.proposals = game.proposals.filter((x) => !(x.from === jid && x.to === target && x.type === 'pace'))
-      game.proposals.push({ from: jid, to: target, type: 'pace' })
+      game.proposals = game.proposals.filter((x) => !(x.from === jid && x.to === target && x.type === 'peace'))
+      game.proposals.push({ from: jid, to: target, type: 'peace' })
       saveDB()
-      return reply(`🕊️ ${tag(jid)} proposes peace to ${tag(target)}.\n${tag(target)} scrivi ${p}sg accetta.`, [jid, target])
+      return reply(`🕊️ ${tag(jid)} proposes peace to ${tag(target)}.\n${tag(target)} scrivi ${p}sg accept.`, [jid, target])
     }
 
-    if (sub === 'rompi') {
+    if (sub === 'break') {
       const before = game.alliances.length
       game.alliances = game.alliances.filter((x) => !(x.includes(jid) && x.includes(target)))
       saveDB()
@@ -1209,16 +1209,16 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     }
 
     if (allied(game, jid, target)) return reply('ℹ️ You are already allies.')
-    if (atWar(game, jid, target)) return reply('❌ Siete in guerra: prima fate la pace.')
-    game.proposals = game.proposals.filter((x) => !(x.from === jid && x.to === target && x.type === 'alleanza'))
-    game.proposals.push({ from: jid, to: target, type: 'alleanza' })
+    if (atWar(game, jid, target)) return reply('❌ You are at war: make peace first.')
+    game.proposals = game.proposals.filter((x) => !(x.from === jid && x.to === target && x.type === 'alliance'))
+    game.proposals.push({ from: jid, to: target, type: 'alliance' })
     saveDB()
-    return reply(`📨 ${tag(jid)} proposes an alliance to ${tag(target)}.\n${tag(target)} scrivi ${p}sg accetta.`, [jid, target])
+    return reply(`📨 ${tag(jid)} proposes an alliance to ${tag(target)}.\n${tag(target)} scrivi ${p}sg accept.`, [jid, target])
   }
 
-  if (sub === 'stato') {
+  if (sub === 'status') {
     const keys = owned(game, jid)
-    const troops = keys.reduce((s, k) => s + totalUnits(game.territories[k].troops), 0)
+    const troops = keys.reduce((s, k) => s + totalUnits(game.territorieses[k].troops), 0)
     const training = keys.reduce((s, k) => s + getTerritory(game, k).queue.reduce((a, q) => a + q.n, 0), 0)
     const mine = game.armies.filter((a) => a.owner === jid)
     const wars = game.wars.filter((x) => x.includes(jid)).length
@@ -1226,27 +1226,27 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     const res = resView(player)
     return sendCard(conn, m, {
       title: COUNTRY_MAP[capitalOf()].name,
-      sub: `Capitale · ${keys.length} ${keys.length === 1 ? 'territorieso' : 'territories'}`,
+      sub: `Capital · ${keys.length} ${keys.length === 1 ? 'territory' : 'territorieses'}`,
       rows: [
         ...RES.map((r) => [`${RES_EMOJI[r]} ${r}`, res[r]]),
-        ['Truppe nei territories', troops],
+        ['Troops in territorieses', troops],
         ['In training', training],
         ['Armies on the move', mine.length],
         ['Guerre · Alleanze', `${wars} · ${allies}`],
-        ['Velocità di gioco', `${game.speed} h/min`]
+        ['Game speed', `${game.speed} h/min`]
       ]
     }, [jid])
   }
 
   if (sub === 'troops') {
-    const lines = owned(game, jid).map((k) => `*${COUNTRY_MAP[k].name}*${k === player.capital ? ' 🏛️' : ''}\n${fmtUnits(game.territories[k].troops)}`)
+    const lines = owned(game, jid).map((k) => `*${COUNTRY_MAP[k].name}*${k === player.capital ? ' 🏛️' : ''}\n${fmtUnits(game.territorieses[k].troops)}`)
     return reply(`🪖 *Your troops*\n\n${lines.join('\n\n')}`)
   }
 
   if (sub === 'eserciti') {
     const mine = game.armies.filter((a) => a.owner === jid)
     if (!mine.length) return reply('ℹ️ No armies are marching.')
-    const lines = mine.map((a) => `#${a.id} ${fmtUnits(a.units)}\n${COUNTRY_MAP[a.from].name} → *${COUNTRY_MAP[a.to].name}* · arrivo tra ${formatMs(a.arriveAt - Date.now())}`)
+    const lines = mine.map((a) => `#${a.id} ${fmtUnits(a.units)}\n${COUNTRY_MAP[a.from].name} → *${COUNTRY_MAP[a.to].name}* · arrives in ${formatMs(a.arriveAt - Date.now())}`)
     return reply(`🚩 *Armies on the move*\n\n${lines.join('\n\n')}`)
   }
 
@@ -1254,24 +1254,24 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     const lines = owned(game, jid).map((k) => {
       const t = getTerritory(game, k)
       const built = Object.entries(t.buildings).map(([b, l]) => `${BUILDINGS[b].name} ${l}`).join(', ') || 'no buildings'
-      const prog = t.build ? `\n🏗️ ${BUILDINGS[t.build.type].name} lvl. ${t.build.level}: pronta tra ${formatMs(t.build.finishAt - Date.now())}` : ''
+      const prog = t.build ? `\n🏗️ ${BUILDINGS[t.build.type].name} lvl. ${t.build.level}: ready in ${formatMs(t.build.finishAt - Date.now())}` : ''
       return `*${COUNTRY_MAP[k].name}*\n${built}${prog}`
     })
     return reply(`🏗️ *Buildings*\n\n${lines.join('\n\n')}`)
   }
 
-  if (sub === 'coda') {
+  if (sub === 'queue') {
     const lines = []
     for (const k of owned(game, jid)) {
       const t = getTerritory(game, k)
-      for (const q of t.queue) lines.push(`*${COUNTRY_MAP[k].name}*: ${q.n} ${UNITS[q.unit].name} · pronti tra ${formatMs(q.finishAt - Date.now())}`)
+      for (const q of t.queue) lines.push(`*${COUNTRY_MAP[k].name}*: ${q.n} ${UNITS[q.unit].name} · ready in ${formatMs(q.finishAt - Date.now())}`)
     }
     return reply(lines.length ? `⏱️ *Training*\n\n${lines.join('\n')}` : 'ℹ️ No units are training.')
   }
 
-  if (sub === 'costruisci') {
+  if (sub === 'build') {
     const bKey = findBuilding(parts[0])
-    if (!bKey) return reply(`❌ Use: ${p}sg costruisci <edificio> [| territorieso]\nBuildings: ${Object.keys(BUILDINGS).join(', ')}`)
+    if (!bKey) return reply(`❌ Use: ${p}sg build <building> [| territory]\nBuildings: ${Object.keys(BUILDINGS).join(', ')}`)
     const where = resolveTerritory(parts[1])
     if (where.error) return reply(where.error)
     const t = getTerritory(game, where.key)
@@ -1293,18 +1293,18 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     return reply(`🏗️ Construction of *${b.name}* level ${next} started in *${COUNTRY_MAP[where.key].name}*.\nCost: ${fmtRes(cost)}\nReady in *${formatMs(ms)}*`)
   }
 
-  if (sub === 'recluta') {
+  if (sub === 'recruit') {
     const words = parts[0].split(/\s+/).filter(Boolean)
     const n = parseInt(words.pop(), 10)
     const unitKey = findUnit(words.join(' '))
-    if (!unitKey || !Number.isFinite(n) || n < 1 || n > 1000) return reply(`❌ Use: ${p}sg recluta <unità> <quantità> [| territorieso]\nExample: ${p}sg recluta infantry 20`)
+    if (!unitKey || !Number.isFinite(n) || n < 1 || n > 1000) return reply(`❌ Use: ${p}sg recruit <units> <amount> [| territory]\nExample: ${p}sup recruit infantry 20`)
     const where = resolveTerritory(parts[1])
     if (where.error) return reply(where.error)
     const t = getTerritory(game, where.key)
     const unit = UNITS[unitKey]
 
     if (unit.req && level(t, unit.req[0]) < unit.req[1]) {
-      return reply(`❌ Per ${unit.name} requires *${BUILDINGS[unit.req[0]].name} level ${unit.req[1]}* in ${COUNTRY_MAP[where.key].name}.\nBuild it with ${p}sg costruisci ${unit.req[0]}`)
+      return reply(`❌ Per ${unit.name} requires *${BUILDINGS[unit.req[0]].name} level ${unit.req[1]}* in ${COUNTRY_MAP[where.key].name}.\nBuild it with ${p}sg build ${unit.req[0]}`)
     }
 
     const cost = Object.fromEntries(Object.entries(unit.cost).map(([r, v]) => [r, v * n]))
@@ -1323,12 +1323,12 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     return reply(`🪖 Training avviato: *${n} ${unit.name}* in *${COUNTRY_MAP[where.key].name}*\nCost: ${fmtRes(cost)}\nPronti tra *${formatMs(start + ms - Date.now())}*`)
   }
 
-  if (sub === 'scambia') {
+  if (sub === 'trade') {
     const qty = parseFloat(String(tokens[2] || '').replace(',', '.'))
     const from = RES.find((r) => r.startsWith(norm(tokens[0])))
     const to = RES.find((r) => r.startsWith(norm(tokens[1])))
     if (!from || !to || from === to || !Number.isFinite(qty) || qty <= 0) {
-      return reply(`❌ Use: ${p}sg scambia <da> <a> <quantità>\nResources: ${RES.join(', ')}\nExample: ${p}sg scambia food money 100`)
+      return reply(`❌ Use: ${p}sg trade <da> <a> <amount>\nResources: ${RES.join(', ')}\nExample: ${p}sg trade food money 100`)
     }
     if ((player.res[from] || 0) < qty) return reply(`❌ You only have ${Math.floor(player.res[from] || 0)} ${from}.`)
     const gained = Math.floor(((qty * RES_VALUE[from]) / RES_VALUE[to]) * 0.9)
@@ -1339,9 +1339,9 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     return reply(`🏛️ Exchanged ${qty} ${from} → *${gained} ${to}* (fee 10%).`)
   }
 
-  if (sub === 'muovi' || sub === 'attacca') {
+  if (sub === 'move' || sub === 'attack') {
     const [unitsPart, destPart, originPart] = parts
-    if (!unitsPart || !destPart) return reply(`❌ Use: ${p}sg muovi infantry 10, cavalry 5 | France\nOppure: ${p}sg muovi infantry 10 | France | Germany`)
+    if (!unitsPart || !destPart) return reply(`❌ Use: ${p}sg move infantry 10, cavalry 5 | France\nOppure: ${p}sg move infantry 10 | France | Germany`)
 
     const units = {}
     for (const item of unitsPart.split(',').map((s) => s.trim()).filter(Boolean)) {
@@ -1362,7 +1362,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
 
     const hasShips = Object.keys(units).some((u) => UNITS[u].branch === 'sea')
     if (hasShips && (COUNTRY_MAP[originKey].landlocked || dest.country.landlocked)) {
-      return reply('❌ Le navi possono partire e arrivare solo in paesi con accesso al sea.')
+      return reply('❌ Le navi possono partire e arrivare solo in countries con accesso al sea.')
     }
 
     const available = getTerritory(game, originKey).troops
@@ -1373,7 +1373,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     const defender = destTerritory.owner
     if (defender && defender !== jid) {
       if (allied(game, jid, defender)) return reply(`🤝 *${dest.country.name}* appartiene a un tuo alleato.`)
-      if (!atWar(game, jid, defender)) return reply(`❌ You are not at war with ${tag(defender)}. Declare war with ${p}sg guerra @utente`, [defender])
+      if (!atWar(game, jid, defender)) return reply(`❌ You are not at war with ${tag(defender)}. Declare war with ${p}sg war @player`, [defender])
     }
 
     const duration = travelMs(game, originKey, dest.country.key, units)
