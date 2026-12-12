@@ -82,7 +82,9 @@ function getHeader(message) {
     const number = String(sender).split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
     const greeting = number ? '@' + number : 'there';
     const commands = getAllMenuCommands();
-    const mode = settings.commandMode === 'public' ? 'public' : 'private';
+    const { loadConfig } = require('../lib/config');
+    const savedConfig = loadConfig();
+    const mode = String(savedConfig.BOT_MODE || settings.commandMode || 'public').toLowerCase();
 
     return [
         '╭─❏ 「 𝐅𝐔𝐋𝐋 𝐌𝐄𝐍𝐔」',
