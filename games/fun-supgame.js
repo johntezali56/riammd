@@ -1032,10 +1032,19 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     break: 'break', war: 'war', peace: 'peace'
   }
   let selectedCountry = null
-  const possibleCountry = findCountry(tokens[0] || '')
+  let possibleCountry = {}
+  let countryTokenCount = 0
+  for (let count = Math.min(tokens.length, 4); count > 0; count--) {
+    const candidate = findCountry(tokens.slice(0, count).join(' '))
+    if (candidate.country) {
+      possibleCountry = candidate
+      countryTokenCount = count
+      break
+    }
+  }
   if (possibleCountry.country) {
     selectedCountry = possibleCountry.country
-    tokens.shift()
+    tokens.splice(0, countryTokenCount)
     sub = (tokens.shift() || 'info').toLowerCase()
     if (sub === 'status' || sub === 'info') sub = 'info'
     else sub = commandAliases[sub] || sub
