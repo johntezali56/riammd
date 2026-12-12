@@ -133,8 +133,8 @@ function createMessageContext(socket, message, chatId, userMessage) {
 }
 
 async function dispatchMessageEvents(socket, message, context) {
-    if (message?.key?.fromMe) return;
-
+    // Do not block messages sent from the linked owner device here.
+    // executeCommand() already identifies fromMe messages as owner commands.
     if (context.isGroup) {
         await dispatchEvent('message.group', context);
 
