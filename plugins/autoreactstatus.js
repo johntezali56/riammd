@@ -33,7 +33,7 @@ async function toggleStatusFeature(sock, chatId, message, args, query, ctx) {
 }
 
 bot({
-  command: ['autoreactstatus'],
+  command: ['autoreactstatus', 'autoreact'],
   description: 'Automatically react to WhatsApp statuses',
   category: 'owner',
 }, toggleStatusFeature);
@@ -63,7 +63,7 @@ bot({ on: 'status' }, async ({ sock, status }) => {
 
   for (const item of messages) {
     const key = item?.key;
-    if (key?.remoteJid !== 'status@broadcast' || !key.participant) continue;
+    const participant = key?.participant || key?.participantAlt || key?.remoteJidAlt;\n    if (key?.remoteJid !== 'status@broadcast' || !participant) continue;
 
     try {
       if (autoReact || autoLike) {
@@ -72,7 +72,7 @@ bot({ on: 'status' }, async ({ sock, status }) => {
           : REACTIONS[Math.floor(Math.random() * REACTIONS.length)];
         await sock.sendMessage('status@broadcast', {
           react: { text: emoji, key },
-        }, { statusJidList: [key.participant] });
+        }, { statusJidList: [participant] });
       }
 
       if (autoReply) {
