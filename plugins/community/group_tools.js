@@ -152,3 +152,81 @@ bot({
     await sock.sendMessage(chatId, { text: '❌ Could not approve request: ' + error.message });
   }
 });
+
+
+async function pendingRequests(sock, chatId) {
+  if (typeof sock.groupRequestParticipantsList !== 'function') {
+    throw new Error('This Baileys version does not expose group join-request listing.');
+  }
+  const list = await sock.groupRequestParticipantsList(chatId);
+  return Array.isArray(list) ? list : [];
+}
+
+bot({
+  command: ['requests', 'joinrequests'],
+  description: 'List pending group join requests',
+  category: 'group',
+}, async (sock, chatId, message, args, query, ctx) => {
+  if (!(await groupGate(sock, chatId, message, ctx, true))) return;
+  try {
+    const list = await pendingRequests(sock, chatId);
+    if (!list.length) return sock.sendMessage(chatId, { text: 'There are no pending join requests.' });
+    const lines = list.slice(0, 40).map((item, index) => {
+      const jid = item.jid || item.id || item.phoneNumber || '';
+      return (index + 1) + '. @' + String(jid).split('@')[0];
+    });
+    await sock.sendMessage(chatId, {
+      text: '📨 *PENDING JOIN REQUESTS*\n\n' + lines.join('\n') +
+        (list.length > 40 ? '\n\nShowing 40 of ' + list.length + '.' : '') +
+        '\n\nUse .approve <number> or .reject <number>.',
+      mentions: list.slice(0, 40).map(item => item.jid || item.id).filter(Boolean),
+    }, { quoted: message });
+  } catch (error) {
+    await sock.sendMessage(chatId, { text: '❌ Could not list requests: ' + error.message });
+  }
+});
+
+async function processJoinRequests(sock, chatId, message, query, ctx, action, all) {
+  if (!(await groupGate(sock, chatId, message, ctx, true))) return;
+  if (typeof sock.groupRequestParticipantsUpdate !== 'function') {
+    return sock.sendMessage(chatId, { text: '❌ This Baileys version does not expose join-request management.' });
+  }
+  let targets = mentionedUsers(message);
+  if (!targets.length && !all) {
+    const jid = targetFromQuery(query);
+    if (jid) targets = [jid];
+  }
+  try {
+    if (all) {
+      const pending = await pendingRequests(sock, chatId);
+      targets = pending.map(item => item.jid || item.id).filter(Boolean).slice(0, 100);
+    }
+    if (!targets.length) {
+      return sock.sendMessage(chatId, { text: all ? 'There are no pending requests.' : 'Mention the requester or provide their phone number.' });
+    }
+    const result = await sock.groupRequestParticipantsUpdate(chatId, targets, action);
+    const verb = action === 'approve' ? 'approved' : 'rejected';
+    await sock.sendMessage(chatId, {
+      text: '✅ *Join requests ' + verb + ':* ' + targets.length +
+        (Array.isArray(result) ? '\n' + result.map(item => (item.jid || item.phoneNumber || 'Member') + ': ' + (item.status || verb)).join('\n') : ''),
+    });
+  } catch (error) {
+    await sock.sendMessage(chatId, { text: '❌ Could not process join requests: ' + error.message });
+  }
+}
+
+bot({
+  command: ['approve-all'],
+  description: 'Approve all pending group join requests',
+  category: 'group',
+}, async (sock, chatId, message, args, query, ctx) => {
+  await processJoinRequests(sock, chatId, message, query, ctx, 'approve', true);
+});
+
+bot({
+  command: ['reject', 'reject-all'],
+  description: 'Reject one or all pending group join requests',
+  category: 'group',
+}, async (sock, chatId, message, args, query, ctx) => {
+  await processJoinRequests(sock, chatId, message, query, ctx, 'reject', ctx.command === 'reject-all');
+});
