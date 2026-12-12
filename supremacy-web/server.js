@@ -714,6 +714,41 @@ app.post('/api/chat', requireSession, async (req, res) => {
 })
 
 
+const SPECIAL_ITEM_EFFECTS = {
+  recruitment_voucher: { unit: 'infantry', amount: 5 },
+  building_materials: { resource: 'wood', amount: 150 },
+  elite_recruitment_voucher: { unit: 'artillery', amount: 5 },
+  advanced_materials: { resource: 'steel', amount: 250 },
+  rare_materials: { resource: 'oil', amount: 200 },
+  command_token: { xp: 250 }
+}
+app.post('/api/actions/inventory/use', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const player = doc.state.players?.[req.sup.user]
+      if (!player) return actionError(res, 403, 'Choose a country first.')
+      playerProgress(player)
+      const item = String(req.body?.item || '')
+      const effect = SPECIAL_ITEM_EFFECTS[item]
+      if (!effect || Number(player.inventory[item] || 0) < 1) return actionError(res, 400, 'Special item is not available.')
+      if (effect.unit) {
+        const territory = doc.state.territories?.[player.capital]
+        if (!territory || territory.owner !== req.sup.user) return actionError(res, 409, 'Your capital is unavailable.')
+        territory.troops ||= {}
+        territory.troops[effect.unit] = Number(territory.troops[effect.unit] || 0) + effect.amount
+      }
+      if (effect.resource) player.res[effect.resource] = Number(player.res[effect.resource] || 0) + effect.amount
+      if (effect.xp) addXp(player, effect.xp)
+      player.inventory[item] -= 1
+      const conflict = await saveActionState(req.sup.room, doc, doc.state, res)
+      if (conflict) return
+      res.json({ ok: true, message: 'Special item used successfully.' })
+    })
+  } catch (error) { console.error('[sup-web] inventory use:', error); if (!res.headersSent) actionError(res, 500, 'Could not use special item.') }
+})
+
 app.post('/api/actions/objective/claim', requireSession, async (req, res) => {
   try {
     await withRoomLock(req.sup.room, async () => {
