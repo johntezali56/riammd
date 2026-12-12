@@ -181,10 +181,13 @@ async function executeCommand(socket, message, context) {
     const registeredCommand = pluginMap.get(parsed.command);
     if (!registeredCommand) return;
 
-    if (
-        settings.commandMode === 'private' &&
-        !context.isOwner
-    ) {
+    const { loadConfig } = require('./lib/config');
+    const botConfig = loadConfig(context.sessionNumber);
+    const currentMode = String(
+        botConfig.BOT_MODE || settings.commandMode || 'public'
+    ).toLowerCase();
+
+    if (currentMode === 'private' && !context.isOwner) {
         return;
     }
 
