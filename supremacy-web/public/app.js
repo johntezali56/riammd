@@ -43,8 +43,39 @@ function setOptions(id, items, selected) {
   return true
 }
 
+const FALLBACK_CATALOG = {
+  buildings: [
+    { key: 'barracks', name: 'Barracks', hours: 6, cost: { money: 80, wood: 60 }, info: 'Unlocks cavalry; training -15%/lvl' },
+    { key: 'workshop', name: 'Workshop', hours: 10, cost: { money: 150, wood: 80, steel: 60 }, info: 'Unlocks armored cars, artillery, tanks' },
+    { key: 'airport', name: 'Airport', hours: 14, cost: { money: 300, steel: 150, oil: 80 }, info: 'Unlocks fighters & bombers' },
+    { key: 'shipyard', name: 'Shipyard', hours: 14, cost: { money: 300, wood: 150, steel: 120 }, info: 'Coastal only: unlocks naval fleet' },
+    { key: 'industry', name: 'Industry', hours: 8, cost: { money: 200, wood: 100, steel: 50 }, info: '+25% resource production/lvl' },
+    { key: 'fortress', name: 'Fortress', hours: 12, cost: { money: 250, steel: 120 }, info: '+20% territory defense/lvl' }
+  ],
+  units: [
+    { key: 'infantry', name: 'Infantry', branch: 'land', att: 2, dif: 3, vel: 4, cost: { money: 10, food: 5 } },
+    { key: 'cavalry', name: 'Cavalry', branch: 'land', att: 4, dif: 2, vel: 12, cost: { money: 25, food: 10 } },
+    { key: 'armored_car', name: 'Armored Car', branch: 'land', att: 5, dif: 5, vel: 20, cost: { money: 40, steel: 15, oil: 5 } },
+    { key: 'artillery', name: 'Artillery', branch: 'land', att: 10, dif: 3, vel: 3, cost: { money: 60, steel: 30 } },
+    { key: 'tank', name: 'Tank', branch: 'land', att: 12, dif: 10, vel: 8, cost: { money: 100, steel: 50, oil: 20 } },
+    { key: 'fighter', name: 'Fighter', branch: 'air', att: 8, dif: 8, vel: 90, cost: { money: 90, steel: 30, oil: 30 } },
+    { key: 'bomber', name: 'Bomber', branch: 'air', att: 20, dif: 4, vel: 70, cost: { money: 150, steel: 60, oil: 40 } },
+    { key: 'submarine', name: 'Submarine', branch: 'sea', att: 16, dif: 5, vel: 35, cost: { money: 140, steel: 60, oil: 40 } },
+    { key: 'destroyer', name: 'Destroyer', branch: 'sea', att: 9, dif: 7, vel: 55, cost: { money: 120, steel: 50, oil: 30 } },
+    { key: 'cruiser', name: 'Cruiser', branch: 'sea', att: 14, dif: 12, vel: 45, cost: { money: 200, steel: 90, oil: 50 } },
+    { key: 'battleship', name: 'Battleship', branch: 'sea', att: 30, dif: 25, vel: 30, cost: { money: 400, steel: 180, oil: 90 } }
+  ]
+}
+
 async function loadCatalog() {
-  if (!catalog) catalog = await request('/api/catalog')
+  if (!catalog) {
+    try {
+      const res = await request('/api/catalog')
+      catalog = (res?.buildings?.length && res?.units?.length) ? res : FALLBACK_CATALOG
+    } catch {
+      catalog = FALLBACK_CATALOG
+    }
+  }
   return catalog
 }
 
@@ -122,7 +153,7 @@ function render(data) {
   $('speed').textContent = `${game.speed} h/min`
   $('territory-list').innerHTML = game.territories.map(t => {
     const own = t.owner === data.user
-    return `<div class="territory"><span>${escapeHtml(titleCase(t.key))}</span><small>${own ? 'YOUR NATION' : t.owner ? 'OCCUPIED' : 'NEUTRAL'}</small></div>`
+    return `<div class="territory" data-raw-key="${escapeHtml(t.key)}"><span>${escapeHtml(titleCase(t.key))}</span><small>${own ? 'YOUR NATION' : t.owner ? 'OCCUPIED' : 'NEUTRAL'}</small></div>`
   }).join('') || '<p class="muted">No territories recorded yet.</p>'
   const resources = game.player?.res || {}
   $('resources').innerHTML = ['money','food','wood','steel','oil'].map(r => `<div class="resource"><span>${r.toUpperCase()}</span><strong>${data.isOwner ? '∞' : number(resources[r])}</strong></div>`).join('')
@@ -130,10 +161,24 @@ function render(data) {
     for (const [unit, count] of Object.entries(t.troops || {})) all[unit] = (all[unit] || 0) + count
     return all
   }, {})
-  $('military').textContent = Object.keys(troops).length ? Object.entries(troops).map(([k,v]) => `${number(v)} ${k.replaceAll('_',' ')}`).join(' · ') : 'No stationed troops.'
-  $('diplomacy').textContent = `${game.alliances.length} alliances · ${game.wars.length} active wars`
+  const queues = mine.flatMap(t => {
+    const list = []
+    if (t.build) list.push(`🏗️ ${titleCase(t.build.type)} Lvl ${t.build.level} in ${titleCase(t.key)} (${new Date(t.build.finishAt).toLocaleTimeString()})`)
+    for (const q of t.queue || []) list.push(`🪖 ${q.n} ${titleCase(q.unit)} in ${titleCase(t.key)} (${new Date(q.finishAt).toLocaleTimeString()})`)
+    return list
+  })
+  const troopSummary = Object.keys(troops).length ? Object.entries(troops).map(([k,v]) => `${number(v)} ${k.replaceAll('_',' ')}`).join(' · ') : 'No stationed troops.'
+  $('military').innerHTML = escapeHtml(troopSummary) + (queues.length ? '<br><small style="color:#38bdf8">' + queues.map(escapeHtml).join(' · ') + '</small>' : '')
+  const scores = {}
+  for (const t of game.territories) {
+    if (!t.owner) continue
+    scores[t.owner] = (scores[t.owner] || 0) + 1
+  }
+  const topBoard = Object.entries(scores).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([u, count], i) => `#${i + 1} ${u.split('@')[0]} (${count})`).join(' · ')
+  $('diplomacy').innerHTML = `${game.alliances.length} alliances · ${game.wars.length} active wars` + (topBoard ? `<br><small style="color:#c084fc">🏆 Leaderboard: ${escapeHtml(topBoard)}</small>` : '')
   $('event-list').innerHTML = (game.events || []).slice(-20).reverse().map(e => '<div class="event-item"><small>' + new Date(e.at).toLocaleString() + '</small><p>' + escapeHtml(e.text) + '</p></div>').join('') || '<p class="muted">No recent events.</p>'
   renderActions(mine)
+  window.riamSetDashboard?.(data)
 }
 
 
@@ -178,9 +223,10 @@ async function load() {
     connectLiveUpdates()
   } catch (error) {
     if (/pair|session|expired/i.test(error.message)) return showPair()
-    $('app-error').textContent = error.message
+    if ($('app-error')) $('app-error').textContent = error.message
   }
 }
+window.load = load
 
 async function submitAction(formId, endpoint, payload) {
   const form = $(formId)
@@ -210,7 +256,8 @@ $('show-register').addEventListener('click',()=>{ $('login-form').hidden=true; $
 $('register-form').addEventListener('submit',async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button[type="submit"]');b.disabled=true;try{await request('/api/auth/register',{method:'POST',body:JSON.stringify({phone:$('register-phone').value,password:$('register-password').value,invite:new URLSearchParams(location.search).get('invite')||''})});history.replaceState({},'',location.pathname);await load()}catch(x){authMessage('',x.message)}finally{b.disabled=false}})
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;try{await request('/api/auth/login',{method:'POST',body:JSON.stringify({phone:$('login-phone').value,password:$('login-password').value})});history.replaceState({},'',location.pathname);await load()}catch(x){authMessage('',x.message)}finally{b.disabled=false}})
 
-$('logout').addEventListener('click', async () => {
+document.addEventListener('click', async e => {
+  if (!e.target.closest('#logout')) return
   await request('/api/logout', { method: 'POST' }).catch(() => {})
   showPair()
 })
@@ -272,11 +319,11 @@ function updateRewardCountdown() {
   const at = Number(btn.dataset.availableAt || 0)
   const left = at - Date.now()
   btn.disabled = left > 0
-  if (left <= 0) $('reward-countdown').textContent = 'A reward is ready to claim.'
-  else {
-    const seconds = Math.ceil(left / 1000)
-    $('reward-countdown').textContent = 'Next reward in ' + Math.floor(seconds / 60) + 'm ' + String(seconds % 60).padStart(2, '0') + 's'
-  }
+  const msg = left <= 0
+    ? 'A reward is ready to claim.'
+    : 'Next reward in ' + Math.floor(Math.ceil(left / 1000) / 60) + 'm ' + String(Math.ceil(left / 1000) % 60).padStart(2, '0') + 's'
+  if ($('reward-countdown')) $('reward-countdown').textContent = msg
+  if ($('hud-reward-count')) $('hud-reward-count').textContent = msg
 }
 
 $('move-form').addEventListener('submit', async event => {
