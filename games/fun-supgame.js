@@ -1003,7 +1003,7 @@ function helpText(p) {
 Use country names in English. Example: ${p}sup kenya info.`
 }
 
-const handler = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => {
+const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => {
   restoreAll(conn)
 
   const p = usedPrefix || '.'
@@ -1391,8 +1391,40 @@ const handler = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => {
   return reply(helpText(p))
 }
 
+async function handler(conn, chat, message, args, query, context = {}) {
+  const sender = context.senderId || message?.key?.participant || message?.key?.remoteJid || ''
+  const rawMessage = message?.message || {}
+  const messageContent = rawMessage.extendedTextMessage || rawMessage.imageMessage || rawMessage.videoMessage || {}
+  const contextInfo = messageContent.contextInfo || rawMessage.extendedTextMessage?.contextInfo || {}
+  const m = {
+    chat,
+    sender,
+    key: message?.key,
+    mentionedJid: context.mentionedJids || contextInfo.mentionedJid || [],
+    quoted: contextInfo.participant ? { sender: contextInfo.participant } : null
+  }
+  let isAdmin = Boolean(context.isOwner)
+  if (!isAdmin && String(chat).endsWith('@g.us')) {
+    try {
+      const metadata = await conn.groupMetadata(chat)
+      const member = (metadata.participants || []).find(p => p.id === sender || p.jid === sender)
+      isAdmin = Boolean(member && (member.admin === 'admin' || member.admin === 'superadmin'))
+    } catch (_) {}
+  }
+  return runSupremacy(m, {
+    conn,
+    text: query || (Array.isArray(args) ? args.join(' ') : String(args || '')),
+    usedPrefix: context.effectivePrefix || '.',
+    isAdmin,
+    isOwner: Boolean(context.isOwner)
+  })
+}
+
 handler.command = /^(sup|sg|supgame)$/i
 handler.tags = ['fun']
 handler.group = true
 
+if (typeof global.bot === 'function') {
+  global.bot({ command: 'sup', description: 'Supremacy 888 country strategy game', category: 'games' }, handler)
+}
 module.exports = handler
