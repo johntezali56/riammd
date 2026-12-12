@@ -322,8 +322,8 @@ function playerProgress(player) {
   player.xp = Math.max(0, Number(player.xp || 0))
   player.res ||= {}
   player.inventory ||= {}
-  player.stats ||= { buildings: 0, units: 0, traded: 0 }
   const day = new Date().toISOString().slice(0, 10)
+  if (!player.stats || player.stats.day !== day) player.stats = { day, buildings: 0, units: 0, traded: 0 }
   if (!player.objectives || player.objectives.day !== day) {
     player.objectives = { day, tasks: [
       { id: 'train', title: 'Train 10 units', target: 10, progress: 0, reward: { money: 250, xp: 80 }, claimed: false },
