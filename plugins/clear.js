@@ -1,24 +1,20 @@
-// Migrated from commands/clear.js
+// Clear the complete current WhatsApp chat.
 
-async function clearCommand(sock, chatId, message) {
+async function clearCommand(sock, chatId) {
     try {
-        // Clear the chat and include the .clear command itself in the clear request.
-        const lastMessages = message?.key ? [{
-            key: message.key,
-            messageTimestamp: Number(message.messageTimestamp) || Math.floor(Date.now() / 1000),
-        }] : [];
-
         if (typeof sock.chatModify !== 'function') {
             throw new Error('This WhatsApp connection does not support chat clearing.');
         }
 
-        await sock.chatModify({ clear: true, lastMessages }, chatId);
+        // An empty range asks WhatsApp to clear the chat, rather than only
+        // clearing the .clear command message.
+        await sock.chatModify({ clear: true, lastMessages: [] }, chatId);
 
-        // Success is intentionally silent so the chat remains completely empty.
+        // Keep success silent so the chat stays empty.
     } catch (error) {
-        console.error('Error clearing messages:', error);
+        console.error('[clear] Failed to clear chat:', error);
         await sock.sendMessage(chatId, {
-            text: '❌ Unable to clear this chat. ' + (error?.message || ''),
+            text: '❌ Unable to clear this chat. ' + (error?.message || 'Unknown error'),
         });
     }
 }
@@ -27,8 +23,11 @@ const { bot } = require('../lib/pluginLoader');
 
 bot({
     command: ['clear', 'clr', 'clearchat'],
-    description: 'Clear the current chat from the linked WhatsApp account',
+    description: 'Clear the complete current chat from the linked WhatsApp account',
     category: 'owner',
-}, async (sock, chatId, message) => {
-    await clearCommand(sock, chatId, message);
+}, async (sock, chatId, message, args, query, ctx) => {
+    if (!ctx?.isOwner) {
+        return sock.sendMessage(chatId, { text: '❌ Owner only.' });
+    }
+    await clearCommand(sock, chatId);
 });
