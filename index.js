@@ -198,8 +198,15 @@ function registerSocketEvents(socket, saveCredentials) {
     });
 
     socket.ev.on('messages.upsert', (update) => {
+        const incoming = Array.isArray(update?.messages) ? update.messages : [];
+        console.log(
+            chalk.cyan(
+                `[messages] Received ${incoming.length} message(s), type: ${update?.type || 'unknown'}`
+            )
+        );
+
         handleMessages(socket, update).catch((error) => {
-            console.error(chalk.red('Message handler failed:'), error);
+            console.error(chalk.red('[messages] Handler failed:'), error);
         });
     });
 
