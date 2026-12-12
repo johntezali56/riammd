@@ -69,65 +69,46 @@ function getCommandsByCategory(categoryKey) {
     return cmds;
 }
 
-function getHeader() {
-    const currentTime = new Date().toLocaleString('en-US', {
-        timeZone: settings.timezone,
-        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+function getHeader(message) {
+    const now = new Date();
+    const timezone = settings.timezone || 'Africa/Nairobi';
+    const currentTime = now.toLocaleString('en-US', {
+        timeZone: timezone, hour: 'numeric', minute: '2-digit', hour12: true,
     });
-    const currentDate = new Date().toLocaleString('en-US', {
-        timeZone: settings.timezone,
-        day: '2-digit', month: '2-digit', year: 'numeric',
-    });
-    const uptimeFormatted = formatTime(process.uptime());
-    const botMode = settings.commandMode === 'public' ? 'public' : 'private';
+    const sender = message?.key?.participantAlt ||
+        message?.key?.participant ||
+        message?.key?.remoteJidAlt ||
+        message?.key?.remoteJid || '';
+    const number = String(sender).split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+    const greeting = number ? '@' + number : 'there';
+    const commands = getAllMenuCommands();
+    const mode = settings.commandMode === 'public' ? 'public' : 'private';
 
-    return `*╭━━〔 𝚁𝙸𝙰𝙼-𝙼𝙳 〕━━╮*\n*┃*\n*┃ 👤 Owner     : ${settings.botOwner}*\n*┃ 🌐 Mode      : ${botMode}*\n*┃ ⏰ Time      : ${currentTime}*\n*┃ 📅 Date      : ${currentDate}*\n*┃ ⚙️ Prefix    : ${settings.prefix || '.'}*\n*┃ ⏳ Uptime    : ${uptimeFormatted}*\n*┃ 🌍 Timezone  : ${settings.timezone}*\n*┃ 🔖 Version   : ${settings.version}*\n*┃*\n*╰━━━━━━━━━━━━━━━━╯`;
+    return [
+        '╭─❏ 「 𝐅𝐔𝐋𝐋 𝐌𝐄𝐍𝐔」',
+        '│ Greetings, ' + greeting,
+        '│',
+        '│ Bot: ' + (settings.botName || 'Riam-MD'),
+        '│ Total Commands: ' + commands.length,
+        '│ Time: ' + currentTime,
+        '│ Prefix: ' + (settings.prefix || '.'),
+        '│ Mode: ' + mode,
+        '│ Library: Baileys',
+        '╰───────────────',
+    ].join('\\n');
 }
 
-function getCatTitle(key, sock) {
-    const map = {
-        ai:       'help_cat_ai',
-        download: 'help_cat_download',
-        fun:      'help_cat_fun',
-        games:    'help_cat_games',
-        group:    'help_cat_group',
-        general:  'help_cat_general',
-        owner:    'help_cat_owner',
-        photo:    'help_cat_photo',
-        religion: 'help_cat_religion',
-        tools:    'help_cat_tools',
-        text:     'help_cat_text',
-    };
-    const langKey = map[key];
-    const lang    = getLang(sock);
-    return (langKey && lang[langKey]) ? lang[langKey] : (CATEGORY_META[key]?.title || key);
-}
-
-function buildCategoryText(key, sock) {
-    const cat  = CATEGORY_META[key];
-    if (!cat) return null;
-    const cmds = getCommandsByCategory(key);
-    if (!cmds.length) return null;
-
-    let text = `*『 ${cat.emoji} ${getCatTitle(key, sock)} ${getLang(sock).help_menu_suffix || 'Menu'} 』*\n`;
-    for (const cmd of cmds) {
-        text += `*│ ⬡ ${cmd}*\n`;
-    }
-    text += `*╰─────────⟢*`;
-    return text;
-}
-
-function getAllMenuCommands() {
+function getCategoryGroups() {
+    const groups = new Map();
     const seen = new Set();
-    const commands = [];
-    const prefix = settings.prefix || '.';
 
     for (const [cmdName, { meta }] of pluginMap) {
         if (!meta || meta.hidden) continue;
-
         const primary = Array.isArray(meta.command) ? meta.command[0] : meta.command;
         if (cmdName !== primary) continue;
 
+        const category = String(meta.category || 'general').toLowerCase();
+        if (!groups.has(category)) groups.set(category, []);
         const menuCommands = Array.isArray(meta.menuCommands)
             ? meta.menuCommands
             : [primary];
@@ -136,29 +117,42 @@ function getAllMenuCommands() {
             const normalized = String(command || '').toLowerCase().trim();
             if (!normalized || seen.has(normalized)) continue;
             seen.add(normalized);
-            commands.push(prefix + normalized);
+            groups.get(category).push(normalized);
         }
     }
 
-    return commands.sort((a, b) => a.localeCompare(b));
+    for (const commands of groups.values()) commands.sort((a, b) => a.localeCompare(b));
+    return [...groups.entries()]
+        .filter(([, commands]) => commands.length)
+        .sort(([a], [b]) => a.localeCompare(b));
 }
 
-function buildFullMenu() {
-    const commands = getAllMenuCommands();
-    const commandLines = commands.map((command, index) =>
-        `*┃*  ${String(index + 1).padStart(2, '0')}. ${command}`
-    );
+function getAllMenuCommands() {
+    return getCategoryGroups().flatMap(([, commands]) => commands);
+}
 
-    return [
-        getHeader(),
-        '',
-        `*╭━━〔 ⚡ COMMANDS · ${commands.length} 〕━━╮*`,
-        ...commandLines,
-        '*╰━━━━━━━━━━━━━━━━╯*',
-        '',
-        '> _Use the prefix before a command to run it._',
-        '> *© 𝚁𝙸𝙰𝙼-𝙼𝙳*',
-    ].join('\\n');
+function formatCategoryTitle(category) {
+    return category
+        .replace(/[_-]+/g, ' ')
+        .replace(/\\b\\w/g, character => character.toUpperCase());
+}
+
+function buildFullMenu(message) {
+    const groups = getCategoryGroups();
+    const sections = [getHeader(message)];
+
+    for (const [category, commands] of groups) {
+        sections.push(
+            [
+                '╭─❏ 「 ' + formatCategoryTitle(category) + '」',
+                ...commands.map(command => '│ ◆ ' + command),
+                '╰───────────────',
+            ].join('\\n')
+        );
+    }
+
+    sections.push('> Riam-MD');
+    return sections.join('\\n\\n');
 }
 
 async function sendMenuAudio(sock, chatId) {
@@ -219,5 +213,5 @@ bot({
   description: 'Show command menu',
   category: 'general',
 }, async (sock, chatId, message, args) => {
-  await helpCommand(sock, chatId, message, settings.channelLink, args[0]?.toLowerCase());
+  await helpCommand(sock, chatId, message);
 });
