@@ -39,21 +39,23 @@ bot({
 
   const config = loadConfig(ctx.sessionNumber);
   if (!query) {
+    const mode = String(process.env.COMMAND_MODE || config.BOT_MODE || settings.commandMode || '').toLowerCase();
+    const presence = String(config.AUTORECORD || '').toLowerCase() === 'true'
+      ? 'recording'
+      : String(config.AUTOTYPE || '').toLowerCase() === 'true' ? 'typing' : 'off';
+    const prefix = process.env.PREFIX || settings.prefix || '';
+    const usage = [];
+    if (!mode) usage.push('.setenv MODE=private');
+    if (!presence || presence === 'off') usage.push('.setenv PRESENCE=typing');
+    if (!prefix) usage.push('.setenv PREFIX=!');
     await sock.sendMessage(chatId, {
       text: [
-        '*RIAM ENV SETTINGS*',
-        'Mode: ' + String(process.env.COMMAND_MODE || config.BOT_MODE || settings.commandMode).toUpperCase(),
-        'Presence: ' + (String(config.AUTORECORD).toLowerCase() === 'true' ? 'RECORDING' : String(config.AUTOTYPE).toLowerCase() === 'true' ? 'TYPING' : 'OFF'),
-        'Prefix: ' + (process.env.PREFIX || settings.prefix),
-        '',
-        'Usage:',
-        '.setenv MODE=private',
-        '.setenv PRESENCE=typing',
-        '.setenv PRESENCE=recording',
-        '.setenv PRESENCE=off',
-        '.setenv PREFIX=!',
-        '.setenv TIMEZONE=Africa/Nairobi'
-      ].join('\n')
+        '*RIAM SETTINGS*',
+        'Mode: ' + (mode || 'NOT SET').toUpperCase(),
+        'Presence: ' + presence.toUpperCase(),
+        'Prefix: ' + (prefix || 'NOT SET'),
+        ...(usage.length ? ['', 'Usage:', ...usage] : [])
+      ].join('\\n')
     });
     return;
   }
