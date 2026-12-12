@@ -273,6 +273,22 @@ function addPlayerXp(game, jid, amount) {
     player.level += 1
   }
 }
+function trackPlayerObjective(player, type, amount) {
+  const day = new Date().toISOString().slice(0, 10)
+  if (!player.stats || player.stats.day !== day) player.stats = { day, buildings: 0, units: 0, traded: 0 }
+  if (!player.objectives || player.objectives.day !== day) player.objectives = { day, tasks: [
+    { id: 'train', title: 'Train 10 units', target: 10, progress: 0, reward: { money: 250, xp: 80 }, claimed: false },
+    { id: 'build', title: 'Start 1 construction', target: 1, progress: 0, reward: { steel: 50, xp: 100 }, claimed: false },
+    { id: 'trade', title: 'Trade 100 resources', target: 100, progress: 0, reward: { money: 300, xp: 60 }, claimed: false }
+  ] }
+  if (type === 'train') player.stats.units += amount
+  if (type === 'build') player.stats.buildings += amount
+  if (type === 'trade') player.stats.traded += amount
+  for (const task of player.objectives.tasks) {
+    const stat = task.id === 'train' ? player.stats.units : task.id === 'build' ? player.stats.buildings : player.stats.traded
+    task.progress = Math.min(task.target, stat)
+  }
+}
 
 function accrue(game, jid) {
   const player = game.players[jid]
@@ -1450,6 +1466,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
 
     if (!isGameOwner) for (const [r, v] of Object.entries(cost)) player.res[r] -= v
     addPlayerXp(game, jid, 20)
+    trackPlayerObjective(player, 'build', 1)
     const ms = gameMs(game, b.hours * next)
     t.build = { type: bKey, level: next, finishAt: Date.now() + ms }
     await saveDB()
@@ -1477,6 +1494,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
 
     if (!isGameOwner) for (const [r, v] of Object.entries(cost)) player.res[r] -= v
     addPlayerXp(game, jid, 10)
+    trackPlayerObjective(player, 'train', n)
     const bonusLevel = unit.req ? level(t, unit.req[0]) : level(t, 'barracks')
     const factor = Math.max(0.4, 1 - 0.15 * bonusLevel)
     const hours = Math.ceil(n / BATCH) * unit.train * factor
