@@ -142,7 +142,7 @@ bot({
 });
 
 bot({
-  command: ['carbon'],
+  command: ['carbon', 'cw'],
   description: 'Render quoted code as a Carbon image',
   category: 'developer',
 }, async (sock, chatId, message, args, query, ctx) => {
