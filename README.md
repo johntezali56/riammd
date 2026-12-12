@@ -54,7 +54,7 @@ Generate your Session ID to connect your WhatsApp account:
 ```bash
 git clone https://github.com/Dev-Kango/Queen-Riam.git
 cd Queen-Riam
-npm install
+npm ci
 cp .env.example .env   # fill in your values
 npm start
 ```
