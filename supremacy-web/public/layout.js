@@ -67,10 +67,10 @@
   const welcome=take('.welcome');if(welcome){welcome.classList.add('hud-legacy-welcome');welcome.querySelector('#logout')?.remove();home.append(welcome)}
   const stats=take('.stats');if(stats){stats.classList.add('hud-legacy-stats');home.append(stats)}
   const columns=take('.columns')
-  const world=columns?.children[0],nation=columns?.children[1];world?.remove();nation?.remove()
+  const world=columns?.children[0],nation=columns?.children[1];world?.remove();nation?.remove();columns?.remove()
   const mapPreview=document.createElement('section');mapPreview.className='hud-home-map-card'
   mapPreview.innerHTML='<div class="hud-card-heading"><div><small>TACTICAL OVERVIEW</small><h2>World Command Map</h2></div><button type="button" class="hud-outline" data-go="World Map">OPEN MAP ↗</button></div><div class="hud-map-preview"><div class="hud-map-art" aria-hidden="true"><svg viewBox="0 0 900 430" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#17476b"/><stop offset="1" stop-color="#061b30"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="900" height="430" rx="14" fill="url(#sea)"/><g fill="#47664e" stroke="#a9c49b" stroke-width="2" opacity=".96"><path d="M66 80 110 42 178 55 206 91 188 130 153 148 145 197 108 220 86 183 54 157Z"/><path d="M178 221 221 215 249 250 242 301 214 362 186 328 171 278Z"/><path d="M380 82 420 55 475 67 505 105 487 132 452 142 431 184 398 165 373 124Z"/><path d="M419 178 467 159 511 188 525 245 494 322 460 352 426 308 403 251Z"/><path d="M505 82 566 53 642 69 691 100 735 89 795 124 780 165 729 179 690 153 641 171 605 143 562 158 526 129Z"/><path d="M691 220 734 210 774 239 760 285 721 295 689 265Z"/><path d="M770 319 819 300 860 326 846 361 802 371 773 350Z"/></g><g stroke="#c7d7bd" stroke-width="1" opacity=".65" fill="none"><path d="M110 42 145 197M178 55 108 220M380 82 467 159M452 142 426 308M505 82 605 143M642 69 641 171M691 100 690 153"/></g><g class="hud-map-pin-layer" id="hud-home-map-pins"></g></svg></div><div class="hud-map-caption"><span>● YOUR TERRITORY</span><span>● OCCUPIED</span><span>● NEUTRAL</span></div></div>'
-  home.append(mapPreview)
+  mapPreview.addEventListener('click',()=>setPage('World Map'));home.append(mapPreview)
   const homeRight=document.createElement('div');homeRight.className='hud-home-side-grid'
   const overview=document.createElement('section');overview.className='hud-card hud-campaign-overview';overview.innerHTML='<h2>Campaign Overview</h2><div class="hud-overview-stats"><div><span>♟</span><small>Online Players</small><strong id="hud-online">—</strong></div><div><span>⚑</span><small>Territories Held</small><strong id="hud-held">—</strong></div><div><span>⚔</span><small>Armies Moving</small><strong id="hud-moving">—</strong></div><div><span>◷</span><small>Game Speed</small><strong id="hud-speed">—</strong></div></div>'
   const wars=document.createElement('section');wars.className='hud-card hud-war-card';wars.innerHTML='<h2>⚔ &nbsp;Active Wars</h2><div id="hud-wars">No active wars</div>'
@@ -93,11 +93,11 @@
   addPanel('Construction','Construction & Recruitment',build)
   if(recruit){const p=addPanel('Construction','Train Units',recruit);if(p)p.classList.add('hud-recruit-card')}
   if(trade)addPanel('Trade & Loans','Resource Exchange',trade)
-  const transfer=take('#transfer-form'),loan=take('#loan-form'),loans=take('#loan-list')?.parentElement,social=take('#social-message')
+  const transfer=take('#transfer-form'),loan=take('#loan-form'),loanList=$('loan-list'),loans=loanList?.parentElement,social=take('#social-message');if(loans)loans.remove()
   addPanel('Trade & Loans','Send Resources',transfer);addPanel('Trade & Loans','Loans & Repayments',loan);if(loans)addPanel('Trade & Loans','Loan Offers & Records',loans)
   if(social)pages.get('Trade & Loans').append(social);if(actionMessage)pages.get('Trade & Loans').append(actionMessage)
   const requestPanel=take('.action-panel:has(#request-form)');if(requestPanel){requestPanel.classList.add('hud-card');pages.get('Support').append(requestPanel)}
-  const move=take('#move-form'),war=take('#war-form'),army=take('#army-list')?.parentElement,militaryMessage=take('#military-message')
+  const move=take('#move-form'),war=take('#war-form'),armyList=$('army-list'),army=armyList?.parentElement,militaryMessage=take('#military-message');if(army)army.remove()
   addPanel('Military','Army Movement',move);addPanel('Military','Active Wars & Declaration',war);if(army)addPanel('Military','Armies on the Move',army);if(militaryMessage)pages.get('Military').append(militaryMessage)
   const diplomacyPanel=take('.action-panel:has(#diplomacy-form)');if(diplomacyPanel){diplomacyPanel.classList.add('hud-card');pages.get('Diplomacy').append(diplomacyPanel)}
   const eventPanel=take('.action-panel:has(#event-list)');if(eventPanel){eventPanel.classList.add('hud-card');pages.get('Activity').append(eventPanel)}
