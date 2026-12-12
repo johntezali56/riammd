@@ -117,14 +117,48 @@ function buildCategoryText(key, sock) {
     return text;
 }
 
-function buildFullMenu(sock) {
-    let text = getHeader() + '\n';
-    for (const key of CATEGORY_ORDER) {
-        const block = buildCategoryText(key, sock);
-        if (block) text += '\n' + block + '\n';
+function getAllMenuCommands() {
+    const seen = new Set();
+    const commands = [];
+    const prefix = settings.prefix || '.';
+
+    for (const [cmdName, { meta }] of pluginMap) {
+        if (!meta || meta.hidden) continue;
+
+        const primary = Array.isArray(meta.command) ? meta.command[0] : meta.command;
+        if (cmdName !== primary) continue;
+
+        const menuCommands = Array.isArray(meta.menuCommands)
+            ? meta.menuCommands
+            : [primary];
+
+        for (const command of menuCommands) {
+            const normalized = String(command || '').toLowerCase().trim();
+            if (!normalized || seen.has(normalized)) continue;
+            seen.add(normalized);
+            commands.push(prefix + normalized);
+        }
     }
-    text += '\n> *© 𝚁𝙸𝙰𝙼-𝙼𝙳*';
-    return text;
+
+    return commands.sort((a, b) => a.localeCompare(b));
+}
+
+function buildFullMenu() {
+    const commands = getAllMenuCommands();
+    const commandLines = commands.map((command, index) =>
+        `*┃*  ${String(index + 1).padStart(2, '0')}. ${command}`
+    );
+
+    return [
+        getHeader(),
+        '',
+        `*╭━━〔 ⚡ COMMANDS · ${commands.length} 〕━━╮*`,
+        ...commandLines,
+        '*╰━━━━━━━━━━━━━━━━╯*',
+        '',
+        '> _Use the prefix before a command to run it._',
+        '> *© 𝚁𝙸𝙰𝙼-𝙼𝙳*',
+    ].join('\\n');
 }
 
 async function sendMenuAudio(sock, chatId) {
@@ -162,61 +196,9 @@ function loadMenuImage() {
     return readRandomBrandImage();
 }
 
-async function helpCommand(sock, chatId, message, _, subCategory) {
+async function helpCommand(sock, chatId) {
+    const fullMenu = buildFullMenu();
     const menuImage = loadMenuImage();
-
-    if (subCategory && CATEGORY_META[subCategory]) {
-        const block = buildCategoryText(subCategory, sock);
-        if (!block) {
-            await sock.sendMessage(chatId, { text: 'No commands in that category yet.' });
-            return;
-        }
-        const catText = block + '\n\n> *© ᴘᴏᴡᴇʀᴇᴅ ʙʏ 𝚀𝚄𝙴𝙴𝙽 𝚁𝙸𝙰𝙼*';
-
-        if (isButtonModeOn() && sendButtons) {
-            try {
-                const opts = {
-                    text:        catText,
-                    footer:      '© Riam-MD',
-                    buttons:     [{ id: '.help', text: getLang(sock).help_back_btn }],
-                };
-                if (menuImage) opts.image = menuImage;
-                await sendButtons(sock, chatId, opts);
-            } catch (_) {
-                await sendWithImage(sock, chatId, catText);
-            }
-        } else {
-            await sendWithImage(sock, chatId, catText);
-        }
-        return;
-    }
-
-    if (isButtonModeOn() && sendButtons) {
-        try {
-            const menuText = getHeader() + '\n\n' + getLang(sock).help_tap_category;
-
-            const buttons = CATEGORY_ORDER
-                .filter(key => CATEGORY_META[key] && getCommandsByCategory(key).length)
-                .map(key => ({
-                    id:   `.help ${key}`,
-                    text: `${CATEGORY_META[key].emoji} ${getCatTitle(key, sock)}`,
-                }));
-
-            const opts = {
-                text:        menuText,
-                footer:      '© Riam-md',
-                buttons,
-            };
-            if (menuImage) opts.image = menuImage;
-            await sendButtons(sock, chatId, opts);
-            await sendMenuAudio(sock, chatId);
-            return;
-        } catch (err) {
-            console.error('[HELP] Button menu failed, falling back to full menu:', err.message);
-        }
-    }
-
-    const fullMenu = buildFullMenu(sock);
 
     try {
         await sendWithImage(sock, chatId, fullMenu);
