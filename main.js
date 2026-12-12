@@ -132,6 +132,28 @@ function createMessageContext(socket, message, chatId, userMessage) {
     };
 }
 
+async function startAutoPresence(socket, chatId, sessionNumber) {
+    try {
+        const { loadConfig } = require('./lib/config');
+        const config = loadConfig(sessionNumber);
+        const presence = String(config.AUTORECORD || '').toLowerCase() === 'true' ||
+            String(config.AUTORECORDTYPE || '').toLowerCase() === 'true'
+            ? 'recording'
+            : String(config.AUTOTYPE || '').toLowerCase() === 'true'
+                ? 'composing'
+                : null;
+        if (!presence || typeof socket.sendPresenceUpdate !== 'function') return null;
+        await socket.sendPresenceUpdate(presence, chatId);
+        return async () => {
+            try { await socket.sendPresenceUpdate('paused', chatId); }
+            catch (error) { console.error('[presence] Could not stop auto presence:', error.message); }
+        };
+    } catch (error) {
+        console.error('[presence] Could not start auto presence:', error.message);
+        return null;
+    }
+}
+
 async function dispatchMessageEvents(socket, message, context) {
     // Do not block messages sent from the linked owner device here.
     // executeCommand() already identifies fromMe messages as owner commands.
@@ -208,6 +230,10 @@ async function handleMessages(socket, update) {
         if (!message?.message || !message?.key?.remoteJid) continue;
 
         const chatId = message.key.remoteJid;
+        if (chatId === 'status@broadcast') {
+            await dispatchEvent('status', { sock: socket, status: { messages: [message], key: message.key } });
+            continue;
+        }
         const userMessage = getMessageText(message);
         const parsedCommand = parseCommand(userMessage, settings.prefix || '.');
         console.log(
@@ -220,11 +246,17 @@ async function handleMessages(socket, update) {
             userMessage
         );
 
+        const stopPresence = message.key.fromMe ? null : await startAutoPresence(socket, chatId, context.sessionNumber);
         try {
             await dispatchMessageEvents(socket, message, context);
             await executeCommand(socket, message, context);
         } catch (error) {
             console.error('[messages] Failed to process message:', error);
+        } finally {
+            if (stopPresence) {
+                await new Promise(resolve => setTimeout(resolve, 900));
+                await stopPresence();
+            }
         }
     }
 }
