@@ -1043,7 +1043,7 @@ function helpText(p) {
 
 *Choose a country*
 • ${p}sup countries
-• ${p}sup kenya choose
+• ${p}sup choose kenya
 • ${p}sup kenya info
 
 *Country commands*
@@ -1062,7 +1062,7 @@ function helpText(p) {
 • ${p}sup break @player
 
 *Web app*
-• ${p}sup link — secure personal browser link
+• ${p}sup link — secure personal browser link (after choosing a country)
 
 *Game*
 • ${p}sup map
