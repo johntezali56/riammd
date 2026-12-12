@@ -63,7 +63,8 @@ bot({ on: 'status' }, async ({ sock, status }) => {
 
   for (const item of messages) {
     const key = item?.key;
-    const participant = key?.participant || key?.participantAlt || key?.remoteJidAlt;\n    if (key?.remoteJid !== 'status@broadcast' || !participant) continue;
+    const participant = key?.participant || key?.participantAlt || key?.remoteJidAlt;
+    if (key?.remoteJid !== 'status@broadcast' || !participant) continue;
 
     try {
       if (autoReact || autoLike) {
