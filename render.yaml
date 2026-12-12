@@ -12,3 +12,5 @@ services:
         sync: false
       - key: SESSION_SECRET
         generateValue: true
+      - key: SUPREMACY_OWNER_PHONE
+        sync: false
