@@ -235,11 +235,12 @@ app.post('/api/actions/build', requireSession, async (req, res) => {
       territory.queue ||= []
       if (territory.build) return actionError(res, 409, 'A construction is already in progress in this territory.')
       const level = Number(territory.buildings[type] || 0) + 1
-      if (level > MAX_LEVEL) return actionError(res, 400, 'This building is already at maximum level.')
+      if (level > MAX_LEVEL && !req.sup.isOwner) return actionError(res, 400, 'This building is already at maximum level.')
       const cost = Object.fromEntries(Object.entries(rule.cost).map(([r,v]) => [r, v * level]))
       const missing = Object.entries(cost).filter(([r,v]) => Number(player.res?.[r] || 0) < v)
       if (missing.length) return actionError(res, 400, 'Insufficient resources: ' + missing.map(([r,v]) => `${r} (${Math.floor(player.res?.[r] || 0)}/${v})`).join(', '))
-      for (const [r,v] of Object.entries(cost)) player.res[r] -= v
+      if (!req.sup.isOwner) for (const [r,v] of Object.entries(cost)) player.res[r] -= v
+      addXp(player, 20)
       const finishAt = Date.now() + gameDuration(Number(state.speed || 6), rule.hours * level)
       territory.build = { type, level, finishAt }
       const conflict = await saveActionState(req.sup.room, doc, state, res)
@@ -265,11 +266,12 @@ app.post('/api/actions/recruit', requireSession, async (req, res) => {
       if (!rule || !Number.isInteger(amount) || amount < 1 || amount > 1000) return actionError(res, 400, 'Choose a valid unit and an amount from 1 to 1000.')
       territory.buildings ||= {}
       territory.queue ||= []
-      if (rule.req && Number(territory.buildings[rule.req[0]] || 0) < rule.req[1]) return actionError(res, 400, `${unitKey} requires ${rule.req[0]} level ${rule.req[1]} in this territory.`)
+      if (!req.sup.isOwner && rule.req && Number(territory.buildings[rule.req[0]] || 0) < rule.req[1]) return actionError(res, 400, `${unitKey} requires ${rule.req[0]} level ${rule.req[1]} in this territory.`)
       const cost = Object.fromEntries(Object.entries(rule.cost).map(([r,v]) => [r, v * amount]))
       const missing = Object.entries(cost).filter(([r,v]) => Number(player.res?.[r] || 0) < v)
       if (missing.length) return actionError(res, 400, 'Insufficient resources: ' + missing.map(([r,v]) => `${r} (${Math.floor(player.res?.[r] || 0)}/${v})`).join(', '))
-      for (const [r,v] of Object.entries(cost)) player.res[r] -= v
+      if (!req.sup.isOwner) for (const [r,v] of Object.entries(cost)) player.res[r] -= v
+      addXp(player, 10)
       const bonusLevel = rule.req ? Number(territory.buildings[rule.req[0]] || 0) : Number(territory.buildings.barracks || 0)
       const factor = Math.max(0.4, 1 - 0.15 * bonusLevel)
       const hours = Math.ceil(amount / BATCH) * rule.train * factor
@@ -297,8 +299,9 @@ app.post('/api/actions/trade', requireSession, async (req, res) => {
       if (Number(player.res?.[from] || 0) < amount) return actionError(res, 400, `Not enough ${from}.`)
       const gained = Math.floor((amount * RESOURCE_VALUE[from] / RESOURCE_VALUE[to]) * 0.9)
       if (gained < 1) return actionError(res, 400, 'Amount is too small to trade.')
-      player.res[from] -= amount
+      if (!req.sup.isOwner) player.res[from] -= amount
       player.res[to] = Math.min(50000, Number(player.res[to] || 0) + gained)
+      addXp(player, 5)
       const conflict = await saveActionState(req.sup.room, doc, state, res)
       if (conflict) return
       res.json({ ok: true, message: `Exchanged ${amount} ${from} for ${gained} ${to} (10% fee).`, resources: player.res })
@@ -365,6 +368,16 @@ app.post('/api/actions/request', requireSession, async (req, res) => {
       res.json({ ok: true, message: 'Request sent to the game owner for approval.' })
     })
   } catch (error) { console.error('[sup-web] resource request:', error); if (!res.headersSent) actionError(res, 500, 'Could not submit request.') }
+})
+app.get('/api/admin/players', requireSession, async (req, res) => {
+  if (!isOwnerSession(req)) return actionError(res, 403, 'Owner access required.')
+  const doc = await Game.findById(req.sup.room).lean()
+  const state = doc?.state || {}
+  const players = Object.entries(state.players || {}).map(([user, p]) => ({
+    user, capital: p.capital || null, level: Math.max(1, Number(p.level || 1)),
+    xp: Math.max(0, Number(p.xp || 0)), resources: Object.fromEntries(RESOURCES.map(r => [r, Number(p.res?.[r] || 0)]))
+  }))
+  res.json({ players })
 })
 app.get('/api/admin/requests', requireSession, async (req, res) => {
   if (!isOwnerSession(req)) return actionError(res, 403, 'Owner access required.')
