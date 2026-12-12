@@ -1,7 +1,7 @@
 'use strict'
 
 const $ = id => document.getElementById(id)
-const pairScreen = $('pair-screen')
+const pairScreen = $('auth-screen')
 const appScreen = $('app-screen')
 const number = value => new Intl.NumberFormat().format(Math.floor(Number(value || 0)))
 let catalog = null
@@ -20,7 +20,7 @@ function showPair(error = '') {
   if (liveEvents) { liveEvents.close(); liveEvents = null }
   pairScreen.hidden = false
   appScreen.hidden = true
-  $('pair-error').textContent = error
+  $('auth-error').textContent = error
 }
 
 function titleCase(value) {
@@ -61,8 +61,8 @@ function render(data) {
   $('connection').innerHTML = '<i></i> Connected'
   $('room-title').textContent = 'Campaign room'
   currentUser = data.user
-  $('player-label').textContent = data.user
-  window.riamSetAccount?.(data.user, data.isOwner, data.room)
+  $('player-label').textContent = data.phone || data.user
+  window.riamSetAccount?.(data.phone || data.user, data.isOwner, data.room)
   window.riamSetDashboard?.(data)
   const game = data.game
   currentGame = game
@@ -159,21 +159,14 @@ async function submitAction(formId, endpoint, payload) {
   })
 }
 
-$('pair-form').addEventListener('submit', async event => {
-  event.preventDefault()
-  const button = event.currentTarget.querySelector('button')
-  button.disabled = true
-  button.textContent = 'Connecting…'
-  try {
-    await request('/api/pair', { method: 'POST', body: JSON.stringify({ code: $('pair-code').value.trim() }) })
-    await load()
-  } catch (error) {
-    $('pair-error').textContent = error.message
-  } finally {
-    button.disabled = false
-    button.textContent = 'Connect to campaign'
-  }
-})
+
+function authMessage(message='',error='') { $('auth-message').textContent=message; $('auth-error').textContent=error }
+$('show-login').addEventListener('click',()=>{ $('login-form').hidden=false; $('register-form').hidden=true; authMessage() })
+$('show-register').addEventListener('click',()=>{ $('login-form').hidden=true; $('register-form').hidden=false; authMessage() })
+$('send-code').addEventListener('click',async()=>{const b=$('send-code');b.disabled=true;try{const r=await request('/api/auth/send-code',{method:'POST',body:JSON.stringify({phone:$('register-phone').value,invite:new URLSearchParams(location.search).get('invite')||''})});authMessage(r.message)}catch(e){authMessage('',e.message)}finally{b.disabled=false}})
+$('verify-code').addEventListener('click',async()=>{const b=$('verify-code');b.disabled=true;try{const r=await request('/api/auth/verify',{method:'POST',body:JSON.stringify({phone:$('register-phone').value,code:$('register-code').value})});authMessage(r.message)}catch(e){authMessage('',e.message)}finally{b.disabled=false}})
+$('register-form').addEventListener('submit',async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button[type="submit"]');b.disabled=true;try{await request('/api/auth/register',{method:'POST',body:JSON.stringify({phone:$('register-phone').value,password:$('register-password').value})});history.replaceState({},'',location.pathname);await load()}catch(x){authMessage('',x.message)}finally{b.disabled=false}})
+$('login-form').addEventListener('submit',async e=>{e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;try{await request('/api/auth/login',{method:'POST',body:JSON.stringify({phone:$('login-phone').value,password:$('login-password').value})});history.replaceState({},'',location.pathname);await load()}catch(x){authMessage('',x.message)}finally{b.disabled=false}})
 
 $('logout').addEventListener('click', async () => {
   await request('/api/logout', { method: 'POST' }).catch(() => {})
@@ -455,13 +448,6 @@ $('pending-requests').addEventListener('click', async event => {
 })
 $('refresh-requests').addEventListener('click', () => loadAdminPanel().catch(error => { $('admin-message').textContent = error.message }))
 setInterval(updateRewardCountdown, 1000)
-
-const suppliedCode = new URLSearchParams(location.search).get('code')
-if (suppliedCode) {
-  $('pair-code').value = suppliedCode
-  history.replaceState({}, '', location.pathname)
-  $('pair-form').requestSubmit()
-}
 
 load()
 setInterval(load, 20000)
