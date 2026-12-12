@@ -340,6 +340,8 @@ function makeReward(player) {
     { type: 'resource', resource: 'wood', amount: randomInt(75, 250) * scale },
     { type: 'resource', resource: 'steel', amount: randomInt(40, 150) * scale },
     { type: 'resource', resource: 'oil', amount: randomInt(25, 100) * scale },
+    { type: 'unit', unit: 'infantry', amount: randomInt(3, 10) * scale },
+    { type: 'building', building: 'barracks', amount: 1 },
     { type: 'xp', amount: randomInt(20, 60) * scale }
   ]
   const base = pool[randomInt(0, pool.length - 1)]
@@ -461,7 +463,15 @@ app.post('/api/actions/reward/claim', requireSession, async (req, res) => {
       const reward = makeReward(player)
       player.lastRewardAt = now
       if (reward.base.type === 'resource') player.res[reward.base.resource] = Number(player.res?.[reward.base.resource] || 0) + reward.base.amount
-      else addXp(player, reward.base.amount)
+      else if (reward.base.type === 'unit') {
+        const capital = doc.state.territories?.[player.capital]
+        if (capital && capital.owner === req.sup.user) { capital.troops ||= {}; capital.troops[reward.base.unit] = Number(capital.troops[reward.base.unit] || 0) + reward.base.amount }
+        else player.inventory[reward.base.unit] = Number(player.inventory[reward.base.unit] || 0) + reward.base.amount
+      } else if (reward.base.type === 'building') {
+        const capital = doc.state.territories?.[player.capital]
+        if (capital && capital.owner === req.sup.user) { capital.buildings ||= {}; capital.buildings[reward.base.building] = Math.min(3, Number(capital.buildings[reward.base.building] || 0) + reward.base.amount) }
+        else player.inventory[reward.base.building + '_upgrade'] = Number(player.inventory[reward.base.building + '_upgrade'] || 0) + reward.base.amount
+      } else addXp(player, reward.base.amount)
       player.inventory[reward.special.item] = Number(player.inventory[reward.special.item] || 0) + reward.special.amount
       addXp(player, reward.xp)
       const conflict = await saveActionState(req.sup.room, doc, doc.state, res)
