@@ -167,6 +167,9 @@ const inviteSchema = new mongoose.Schema({ token:String, tokenHash:String, room:
 const verificationSchema = new mongoose.Schema({ phone:String, room:String, codeHash:String, codeToSend:String, expiresAt:Date, deliveryStatus:String, sentAt:Date, verifiedAt:Date, attempts:Number }, {collection:'sup_phone_verifications',versionKey:false})
 const SupCampaignInvite = mongoConn.model('SupCampaignInvite',inviteSchema)
 const SupPhoneVerification = mongoConn.model('SupPhoneVerification',verificationSchema)
+
+const aliasSchema = new mongoose.Schema({ phone:String, jid:String, room:String }, {collection:'sup_phone_aliases',versionKey:false})
+const SupPhoneAlias = mongoConn.model('SupPhoneAlias',aliasSchema)
 let verificationPoller=null, verificationPolling=false
 async function deliverPhoneVerifications() {
  if(verificationPolling||!activeSupremacyConn||mongoConn.readyState!==1)return
@@ -1153,6 +1156,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   const jid = m.sender
   try {
     await ensureMongoGame(chat)
+    if (m.senderPhone && m.senderLid) await SupPhoneAlias.updateOne({ phone: m.senderPhone, room: chat }, { $set: { jid: m.senderLid } }, { upsert: true })
   } catch (e) {
     console.error('[sup] MongoDB unavailable:', e.message)
     return conn.sendMessage(chat, { text: '❌ Supremacy shared database is unavailable. The bot administrator must configure MONGODB_URI.' }, { quoted: m })
@@ -1616,6 +1620,8 @@ async function handler(conn, chat, message, args, query, context = {}) {
     ...(message || {}),
     chat,
     sender,
+    senderPhone: /@s\\.whatsapp\\.net$/.test(String(senderAlt)) ? String(senderAlt).split('@')[0].replace(/\\D/g,'') : '',
+    senderLid: String(message?.key?.participant || '').endsWith('@lid') ? message.key.participant : '',
     key: message?.key,
     mentionedJid: context.mentionedJids || contextInfo.mentionedJid || [],
     quoted: contextInfo.participant ? { sender: contextInfo.participant } : null
