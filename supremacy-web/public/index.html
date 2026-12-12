@@ -84,6 +84,31 @@
         </form>
         <p id="request-message" class="muted" role="status"></p>
       </section>
+      <section class="panel action-panel">
+        <div class="eyebrow">MULTIPLAYER ECONOMY</div><h2>Trade, share & lend</h2>
+        <div class="action-grid">
+          <form id="transfer-form" class="action-form"><h3>Send resources</h3>
+            <label for="transfer-player">Send to</label><select id="transfer-player" required></select>
+            <label for="transfer-resource">Resource</label><select id="transfer-resource"><option value="money">Money</option><option value="food">Food</option><option value="wood">Wood</option><option value="steel">Steel</option><option value="oil">Oil</option></select>
+            <label for="transfer-amount">Amount</label><input id="transfer-amount" type="number" min="1" value="100" required>
+            <button type="submit">Transfer</button>
+          </form>
+          <form id="loan-form" class="action-form"><h3>Offer a loan</h3>
+            <label for="loan-player">Borrower</label><select id="loan-player" required></select>
+            <label for="loan-amount">Loan amount</label><input id="loan-amount" type="number" min="1" value="1000" required>
+            <label for="loan-repayment">Repayment amount</label><input id="loan-repayment" type="number" min="1" value="1100" required>
+            <label for="loan-hours">Due in hours</label><input id="loan-hours" type="number" min="1" max="720" value="24" required>
+            <button type="submit">Send loan offer</button>
+          </form>
+          <div class="action-form"><h3>Loan offers & records</h3><div id="loan-list" class="muted">Loading…</div></div>
+        </div>
+        <p id="social-message" class="muted" role="status"></p>
+      </section>
+      <section class="panel action-panel">
+        <div class="eyebrow">LIVE CAMPAIGN</div><h2>Campaign chat</h2>
+        <div id="chat-messages" class="chat-messages"><p class="muted">Loading messages…</p></div>
+        <form id="chat-form" class="chat-form"><input id="chat-input" maxlength="500" placeholder="Message other players…" required><button type="submit">Send</button></form>
+      </section>
       <section id="owner-panel" class="panel action-panel" hidden>
         <div class="eyebrow">GAME OWNER</div><h2>Player administration</h2>
         <div class="action-grid">
