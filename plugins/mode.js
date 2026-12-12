@@ -33,5 +33,6 @@ bot({
 
   config.BOT_MODE = action;
   saveConfig(config, ctx.sessionNumber);
+  settings.commandMode = action;
   await sock.sendMessage(chatId, { text: 'Bot is now in *' + action + '* mode.' });
 });
