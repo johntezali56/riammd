@@ -175,7 +175,7 @@ async function handleConnectionUpdate(socket, update) {
 
         const botJid = jidNormalizedUser(socket.user.id);
         const welcomeMessage =
-            `👑 *${settings.botName || 'Riam-md'}* is online!\n> Prefix: ${settings.prefix || '.'}`;
+            `*╭━━〔 ${String(settings.botName || 'RIAM-MD').toUpperCase()} 〕━━╮*\n*┃*\n*┃ Status : ONLINE ✅*\n*┃ Prefix : ${settings.prefix || '.'}*\n*┃ Mode   : ${(settings.commandMode || 'public').toUpperCase()}*\n*╰━━━━━━━━━━━━━━━━╯*`;
 
         try {
             await socket.sendMessage(botJid, { text: welcomeMessage });
