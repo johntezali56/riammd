@@ -117,13 +117,13 @@ function findCountry(query) {
 const findUnit = (q) => {
   const k = norm(q)
   if (!k) return null
-  return UNITS[k] ? k : Object.keys(UNITS).find((x) => x.startsWith(k)) || null
+  return Object.keys(UNITS).find((x) => norm(x) === k || norm(x).startsWith(k)) || null
 }
 
 const findBuilding = (q) => {
   const k = norm(q)
   if (!k) return null
-  return BUILDINGS[k] ? k : Object.keys(BUILDINGS).find((x) => x.startsWith(k)) || null
+  return Object.keys(BUILDINGS).find((x) => norm(x) === k || norm(x).startsWith(k)) || null
 }
 
 function distanceKm(a, b) {
