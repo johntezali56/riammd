@@ -70,6 +70,7 @@ function render(data) {
     $('player-level').textContent = 'Level ' + level
     $('player-xp').textContent = number(xp) + ' / ' + number(target) + ' XP'
     $('xp-bar').style.width = Math.min(100, target ? xp / target * 100 : 0) + '%'
+    $('objectives-list').innerHTML = (profile.objectives?.tasks || []).map(task => '<div class="objective-item"><div><strong>' + escapeHtml(task.title) + '</strong><small>' + number(task.progress) + ' / ' + number(task.target) + '</small></div><button type="button" data-objective-id="' + escapeHtml(task.id) + '" ' + (task.claimed || task.progress < task.target ? 'disabled' : '') + '>' + (task.claimed ? 'Claimed' : 'Claim reward') + '</button></div>').join('') || '<p class="muted">No objectives available.</p>'
     $('claim-reward').dataset.availableAt = String(profile.rewardAvailableAt || 0)
   }
   $('owner-panel').hidden = !data.isOwner
@@ -275,6 +276,16 @@ $('chat-form').addEventListener('submit', async event => {
     await loadChat()
   } catch (error) { $('chat-messages').textContent = error.message }
   finally { button.disabled = false }
+})
+$('objectives-list').addEventListener('click', async event => {
+  const button = event.target.closest('button[data-objective-id]')
+  if (!button || button.disabled) return
+  button.disabled = true
+  try {
+    const result = await request('/api/actions/objective/claim', { method: 'POST', body: JSON.stringify({ objectiveId: button.dataset.objectiveId }) })
+    $('reward-message').textContent = result.message + ' Reward: ' + JSON.stringify(result.reward)
+    await load()
+  } catch (error) { $('reward-message').textContent = error.message; button.disabled = false }
 })
 $('claim-reward').addEventListener('click', async () => {
   const btn = $('claim-reward')
