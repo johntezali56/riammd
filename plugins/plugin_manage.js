@@ -243,8 +243,8 @@ function pendingInstallKey(chatId, sessionNumber) {
 }
 
 bot({
-  command: ['plugin', 'install'],
-  description: 'Install a plugin from URL or manage plugins (list)',
+  command: ['plugin'],
+  description: 'Install a plugin from URL or manage plugins (list) using .plugin',
   category: 'owner',
 }, async (sock, chatId, message, args, query, ctx) => {
   if (!hasOwnerPrivileges(ctx.senderId, message, sock.user?.id, ctx.sessionNumber)) {
