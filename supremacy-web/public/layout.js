@@ -134,8 +134,8 @@
   window.riamSetAccount=(user,isOwner,room)=>{$('account-user').textContent=user||'Player';$('account-number').textContent='Registered game identity: '+(user||'Player');$('campaign-room-label').textContent=room||'Shared campaign';$('hud-account-role').textContent=isOwner?'♛ GAME OWNER':'PLAYER';$('hud-account-name').textContent=isOwner?'Admin Account':'Player Account';$('hud-account-level').textContent=isOwner?'∞':'1';$('hud-account-xp').textContent=isOwner?'∞':'0';const admin=drawer.querySelector('[data-page="Admin Panel"]');if(admin)admin.hidden=!isOwner}
 
   const cyberTerritories={
-    nitedkingdom:['United Kingdom','gb','826'],rance:['France','fr','250'],spaln:['Spain','es','724'],
-    portgal:['Portugal','pt','620'],belgim:['Belgium','be','056'],kenya:['Kenya','ke','404'],
+    nitedkingdom:['United Kingdom','gb','826'],unitedkingdom:['United Kingdom','gb','826'],rance:['France','fr','250'],france:['France','fr','250'],spaln:['Spain','es','724'],spain:['Spain','es','724'],
+    portgal:['Portugal','pt','620'],portugal:['Portugal','pt','620'],belgim:['Belgium','be','056'],belgium:['Belgium','be','056'],kenya:['Kenya','ke','404'],
     italy:['Italy','it','380'],germany:['Germany','de','276'],netherlands:['Netherlands','nl','528'],
     uganda:['Uganda','ug','800'],tanzania:['Tanzania','tz','834'],mozambique:['Mozambique','mz','508'],
     southafrica:['South Africa','za','710'],unitedstates:['United States','us','840'],nitedstates:['United States','us','840'],
