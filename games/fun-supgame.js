@@ -164,36 +164,10 @@ const pairTokenSchema = new mongoose.Schema({
 const SupPairToken = mongoConn.model('SupPairToken', pairTokenSchema)
 
 const inviteSchema = new mongoose.Schema({ token:String, tokenHash:String, room:String, active:Boolean }, {collection:'sup_campaign_invites',versionKey:false})
-const verificationSchema = new mongoose.Schema({ phone:String, room:String, codeHash:String, codeToSend:String, expiresAt:Date, deliveryStatus:String, sentAt:Date, verifiedAt:Date, attempts:Number }, {collection:'sup_phone_verifications',versionKey:false})
 const SupCampaignInvite = mongoConn.model('SupCampaignInvite',inviteSchema)
-const SupPhoneVerification = mongoConn.model('SupPhoneVerification',verificationSchema)
 
 const aliasSchema = new mongoose.Schema({ phone:String, jid:String, room:String }, {collection:'sup_phone_aliases',versionKey:false})
 const SupPhoneAlias = mongoConn.model('SupPhoneAlias',aliasSchema)
-let verificationPoller=null, verificationPolling=false
-async function deliverPhoneVerifications() {
- if(verificationPolling||!activeSupremacyConn||mongoConn.readyState!==1)return
- verificationPolling=true
- try {
-  const pending=await SupPhoneVerification.find({deliveryStatus:'pending',codeToSend:{$ne:null},expiresAt:{$gt:new Date()}}).limit(5).lean()
-  for(const item of pending) {
-   try {
-    await activeSupremacyConn.sendMessage(item.phone+'@s.whatsapp.net',{text:'🔐 RIAM SUPREMACY 888 verification code: *'+item.codeToSend+'*\\n\\nThis code expires in 5 minutes. Do not share it with anyone.'})
-    await SupPhoneVerification.updateOne({_id:item._id,deliveryStatus:'pending'},{$set:{deliveryStatus:'sent',sentAt:new Date(),codeToSend:null}})
-   } catch(error) {
-    console.error('[sup] WhatsApp verification delivery failed:',error.message)
-    const tries=Number(item.attempts||0)+1
-    await SupPhoneVerification.updateOne({_id:item._id},{$set:tries>=5?{deliveryStatus:'failed',codeToSend:null}:{deliveryStatus:'pending'},$inc:{attempts:1}})
-   }
-  }
- } catch(error) { console.error('[sup] verification queue error:',error.message) }
- finally { verificationPolling=false }
-}
-function startVerificationPoller() {
- if(verificationPoller)return
- verificationPoller=setInterval(deliverPhoneVerifications,4000); verificationPoller.unref?.(); deliverPhoneVerifications().catch(()=>{})
-}
-
 let mongoReady = null
 let mongoWatchStarted = false
 let activeSupremacyConn = null
@@ -1234,8 +1208,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     const token = crypto.randomBytes(24).toString('base64url')
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
     const invite = await SupCampaignInvite.create({ token, tokenHash, room: chat, active: true })
-    startVerificationPoller()
-    return reply(`🌐 *RIAM SUPREMACY 888 — CAMPAIGN INVITE*\n\nEveryone in this campaign uses the same public link:\n${base}/?invite=${invite.token}\n\nPlayers create an account with their WhatsApp number, verify it through this bot, then set a password. Pin this link in the group.`)
+    return reply(`🌐 *RIAM SUPREMACY 888 — CAMPAIGN INVITE*\n\nEveryone in this campaign uses the same public link:\n${base}/?invite=${invite.token}\n\nPlayers open this link, enter their phone number, create a password, and choose an available country. Returning players log in with the same number and password. Pin this link in the group.`)
   }
 
   if (sub === 'map') {
