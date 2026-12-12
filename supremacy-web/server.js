@@ -15,6 +15,11 @@ if (!SESSION_SECRET || SESSION_SECRET.length < 32) throw new Error('SESSION_SECR
 
 app.disable('x-powered-by')
 app.use(express.json({ limit: '32kb' }))
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('Pragma', 'no-cache')
+  next()
+})
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }))
 
 const gameSchema = new mongoose.Schema({
@@ -106,10 +111,23 @@ app.get('/api/me', requireSession, async (req, res) => {
     const doc = await Game.findById(req.sup.room).lean()
     if (!doc) return res.json({ room: req.sup.room, user: req.sup.user, game: null })
     const state = doc.state || {}
-    const player = state.players?.[req.sup.user] || null
-    const territories = Object.entries(state.territories || {}).map(([key, t]) => ({
-      key, owner: t.owner || null, troops: t.troops || {}, buildings: t.buildings || {}
-    }))
+    const storedPlayer = state.players?.[req.sup.user] || null
+    const player = storedPlayer ? {
+      capital: storedPlayer.capital || null,
+      res: Object.fromEntries(RESOURCES.map(resource => [resource, Number(storedPlayer.res?.[resource] || 0)]))
+    } : null
+    // Show the world map, but never disclose another player's garrison or building details.
+    const territories = Object.entries(state.territories || {}).map(([key, t]) => {
+      const own = t.owner === req.sup.user
+      return {
+        key,
+        owner: t.owner || null,
+        troops: own ? (t.troops || {}) : {},
+        buildings: own ? (t.buildings || {}) : {},
+        build: own ? (t.build || null) : null,
+        queue: own ? (t.queue || []) : []
+      }
+    })
     res.json({
       room: req.sup.room,
       user: req.sup.user,
