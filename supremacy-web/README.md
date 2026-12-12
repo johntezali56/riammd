@@ -1,51 +1,70 @@
 # RIAM Supremacy 888 Web App
 
-This is a separate Node.js web service for the Supremacy game in RIAM-MD. It is designed to run on Render independently from the WhatsApp bot.
+The Supremacy browser game runs as a separate Node.js service on Render. It shares the games MongoDB collection with the WhatsApp bot.
 
-## Current implementation
+## Implemented game systems
 
-- Express web service with a health endpoint at `/healthz`.
-- MongoDB-backed game-room reader using the same `games` collection and document shape as the bot plugin.
-- Single-use, 10-minute WhatsApp pairing codes and seven-day browser sessions.
-- Private browser session cookie (HttpOnly, Secure, SameSite=Lax).
-- Responsive campaign dashboard with country ownership, player resources, stationed troops, moving armies, and diplomacy overview.
-- Dashboard refreshes when the browser reloads. Live push updates and browser game-action controls are the next implementation stage.
+- Secure WhatsApp pairing: one-use pairing codes expire after 10 minutes; browser sessions last seven days.
+- Country registration through WhatsApp: players choose an available country with .sup choose <country>. A country can only be claimed once in the campaign. The player then uses .sup link to pair their browser.
+- Private nation data: each browser is tied to its WhatsApp player. Private resources, garrisons, buildings and queues are only returned to the owning player.
+- Owner controls: the configured Game Owner can grant resources, units and building levels, set player levels, and approve player requests.
+- Player progression: XP, levels up to 50, daily objectives and objective rewards.
+- Timed rewards: one claim per player every 20 minutes, with a level-scaled random reward and a guaranteed special inventory item.
+- Nation management: construction, recruitment and resource exchange.
+- Multiplayer economy: resource transfers, loan offers, acceptance/decline and loan repayment.
+- Diplomacy and war: alliance and peace proposals, war declarations.
+- Military movement: browser orders use the same country coordinates and army data as the WhatsApp game. The bot resolves army arrivals and battles.
+- Campaign chat, activity feed, online-player presence and MongoDB change-stream updates, with browser polling as a fallback.
 
 ## Deploy on Render
 
-Create a **New → Web Service** and connect `johntezali56/riammd`.
+The repository root render.yaml defines the riam-supremacy-web service.
 
 | Setting | Value |
 |---|---|
-| Name | `riam-supremacy-web` |
-| Branch | `main` |
-| Root Directory | `supremacy-web` |
-| Runtime | `Node` |
-| Build Command | `npm install` |
-| Start Command | `npm start` |
-| Health Check Path | `/healthz` |
+| Root Directory | supremacy-web |
+| Runtime | Node |
+| Build Command | npm install |
+| Start Command | npm start |
+| Health Check Path | /healthz |
 
-Add these environment variables in Render:
+Required Render environment variables:
 
-- `MONGODB_URI`: the Atlas URI, including the database name `riam_supremacy`.
-- `SESSION_SECRET`: a unique random secret of at least 32 characters. Generate one with `openssl rand -hex 32`.
+- MONGODB_URI: Atlas URI for database riam_supremacy.
+- SESSION_SECRET: unique random secret of at least 32 characters.
+- SUPREMACY_OWNER_PHONE: the Game Owner WhatsApp number in digits only.
 
-Do not put credentials in GitHub or in frontend JavaScript.
+Do not put database credentials, session secrets or owner phone numbers in GitHub or frontend code.
 
-## Configure the WhatsApp bot host
+## Configure the existing WhatsApp bot host
 
-Set the same `MONGODB_URI` on the existing RIAM-MD bot server. Also set:
+Set these variables on the bot hosting panel:
 
-- `SUPREMACY_WEB_URL`: the deployed Render HTTPS URL, for example `https://riam-supremacy-web.onrender.com`.
+- MONGODB_URI: the same Atlas URI used by Render.
+- SUPREMACY_WEB_URL: the deployed Render HTTPS URL.
+- SUPREMACY_OWNER_PHONE: the Game Owner WhatsApp number in digits only.
 
-Restart the bot after setting the variables. In a game group, `.sup link` creates a private one-use browser link for the requesting WhatsApp player. The link expires after 10 minutes and must not be forwarded.
+Restart the bot after changing environment variables.
 
-Both services must use the same Atlas database and database name. The bot is not hosted on Render.
+### Player registration
 
-## MongoDB Atlas
+1. Player sends .sup choose <country>, for example .sup choose uganda.
+2. The bot checks that the country is not already occupied.
+3. Player sends .sup link to receive a private browser pairing link.
+4. The player opens the link. The browser session remains bound to that WhatsApp account.
 
-The Atlas database user needs read/write access to the `riam_supremacy` database. Atlas Network Access must allow connections from both Render and the bot host. Prefer restricting access to known outbound IP addresses when those are available.
+The Game Owner account is reserved for Kenya. Its number must match SUPREMACY_OWNER_PHONE on both services. Other players choose any available country.
 
-## Important
+### Private status commands
 
-The web app is not yet a complete interactive game client. The shared MongoDB connection and secure pairing foundation are in place; browser actions, live push updates, and full preference persistence still need to be implemented and tested before the app is ready for players.
+- .sup status shows the sender's own national status.
+- .sup kenya status is private and works only for the WhatsApp number that owns Kenya.
+- .sup italy info remains a public territory information command.
+
+## Shared database and consistency
+
+Both services must use the same Atlas database and database name. The bot watches MongoDB game changes so browser orders can be reflected in WhatsApp settlement timers. Render uses MongoDB change streams to notify connected browsers. If change streams are unavailable, the browser falls back to periodic refresh.
+
+## Testing status
+
+The changed JavaScript files have passed syntax parsing and the browser script's DOM references have been checked. The live Render deployment, two-device multiplayer behaviour, battle settlement and concurrent country selection still require an end-to-end test after the new environment variable is configured.
