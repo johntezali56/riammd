@@ -85,7 +85,7 @@ app.get('/api/events', requireSession, (req, res) => {
   res.flushHeaders?.()
   const client = { room: req.sup.room, user: req.sup.user, res }
   liveClients.add(client)
-  res.write('event: ready\\ndata: {}\\n\\n')
+  res.write('event: ready\ndata: {}\n\n')
   req.on('close', () => liveClients.delete(client))
 })
 
