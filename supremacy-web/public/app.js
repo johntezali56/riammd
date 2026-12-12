@@ -402,7 +402,7 @@ $('build-form')?.addEventListener('submit', async event => {
   try {
     const result = await request('/api/actions/build', {
       method: 'POST',
-      body: JSON.stringify({ territory: $('build-territory')?.value, type: $('build-type')?.value })
+      body: JSON.stringify({ territory: $('build-territory')?.value, building: $('build-type')?.value })
     })
     if ($('action-message')) $('action-message').textContent = result.message || 'Construction started.'
     await load()
