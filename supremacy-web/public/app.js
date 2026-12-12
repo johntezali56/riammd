@@ -148,17 +148,17 @@ function render(data) {
   const destinationOptions = game.territories.map(t => ({ value: t.key, label: titleCase(t.key) + (t.owner ? ' · occupied' : ' · neutral') }))
   setOptions('move-origin', originOptions)
   setOptions('move-destination', destinationOptions)
-  $('army-list').innerHTML = game.armies.length ? game.armies.map(a => '<div class="loan-entry">Army #' + number(a.id) + ': ' + escapeHtml(titleCase(a.from)) + ' → ' + escapeHtml(titleCase(a.to)) + '<br>Arrives ' + new Date(a.arriveAt).toLocaleString() + '</div>').join('') : '<p class="muted">No moving armies.</p>'
-  $('players').textContent = `${game.onlinePlayers || 0} / ${game.players}`
-  $('territories').textContent = mine.length
-  $('armies').textContent = game.armies.length
-  $('speed').textContent = `${game.speed} h/min`
-  $('territory-list').innerHTML = game.territories.map(t => {
+  if ($('army-list')) $('army-list').innerHTML = game.armies.length ? game.armies.map(a => '<div class="loan-entry">Army #' + number(a.id) + ': ' + escapeHtml(titleCase(a.from)) + ' → ' + escapeHtml(titleCase(a.to)) + '<br>Arrives ' + new Date(a.arriveAt).toLocaleString() + '</div>').join('') : '<p class="muted">No moving armies.</p>'
+  if ($('players')) $('players').textContent = `${game.onlinePlayers || 0} / ${game.players}`
+  if ($('territories')) $('territories').textContent = mine.length
+  if ($('armies')) $('armies').textContent = game.armies.length
+  if ($('speed')) $('speed').textContent = `${game.speed} h/min`
+  if ($('territory-list')) $('territory-list').innerHTML = game.territories.map(t => {
     const own = t.owner === data.user
     return `<div class="territory" data-raw-key="${escapeHtml(t.key)}"><span>${escapeHtml(titleCase(t.key))}</span><small>${own ? 'YOUR NATION' : t.owner ? 'OCCUPIED' : 'NEUTRAL'}</small></div>`
   }).join('') || '<p class="muted">No territories recorded yet.</p>'
   const resources = game.player?.res || {}
-  $('resources').innerHTML = ['money','food','wood','steel','oil'].map(r => `<div class="resource"><span>${r.toUpperCase()}</span><strong>${data.isOwner ? '∞' : number(resources[r])}</strong></div>`).join('')
+  if ($('resources')) $('resources').innerHTML = ['money','food','wood','steel','oil'].map(r => `<div class="resource"><span>${r.toUpperCase()}</span><strong>${data.isOwner ? '∞' : number(resources[r])}</strong></div>`).join('')
   const troops = mine.reduce((all, t) => {
     for (const [unit, count] of Object.entries(t.troops || {})) all[unit] = (all[unit] || 0) + count
     return all
@@ -170,15 +170,16 @@ function render(data) {
     return list
   })
   const troopSummary = Object.keys(troops).length ? Object.entries(troops).map(([k,v]) => `${number(v)} ${k.replaceAll('_',' ')}`).join(' · ') : 'No stationed troops.'
-  $('military').innerHTML = escapeHtml(troopSummary) + (queues.length ? '<br><small style="color:#38bdf8">' + queues.map(escapeHtml).join(' · ') + '</small>' : '')
+  if ($('military')) $('military').innerHTML = escapeHtml(troopSummary) + (queues.length ? '<br><small style="color:#38bdf8">' + queues.map(escapeHtml).join(' · ') + '</small>' : '')
   const scores = {}
   for (const t of game.territories) {
     if (!t.owner) continue
     scores[t.owner] = (scores[t.owner] || 0) + 1
   }
   const topBoard = Object.entries(scores).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([u, count], i) => `#${i + 1} ${u.split('@')[0]} (${count})`).join(' · ')
-  $('diplomacy').innerHTML = `${game.alliances.length} alliances · ${game.wars.length} active wars` + (topBoard ? `<br><small style="color:#c084fc">🏆 Leaderboard: ${escapeHtml(topBoard)}</small>` : '')
-  $('event-list').innerHTML = (game.events || []).slice(-20).reverse().map(e => '<div class="event-item"><small>' + new Date(e.at).toLocaleString() + '</small><p>' + escapeHtml(e.text) + '</p></div>').join('') || '<p class="muted">No recent events.</p>'
+  if ($('diplomacy')) $('diplomacy').innerHTML = `${game.alliances.length} alliances · ${game.wars.length} active wars` + (topBoard ? `<br><small style="color:#c084fc">🏆 Leaderboard: ${escapeHtml(topBoard)}</small>` : '')
+  if ($('event-list')) $('event-list').innerHTML = (game.events || []).slice(-20).reverse().map(e => '<div class="event-item"><small>' + new Date(e.at).toLocaleString() + '</small><p>' + escapeHtml(e.text) + '</p></div>').join('') || '<p class="muted">No recent events.</p>'
+  if ($('app-error')) $('app-error').textContent = ''
   renderActions(mine)
   window.riamSetDashboard?.(data)
 }
