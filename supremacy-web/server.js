@@ -531,7 +531,8 @@ app.get('/api/social', requireSession, async (req, res) => {
   }))
   const offers = (state.loanOffers || []).filter(x => x.to === req.sup.user || x.from === req.sup.user)
   const loans = (state.loans || []).filter(x => x.lender === req.sup.user || x.borrower === req.sup.user)
-  res.json({ players, offers, loans })
+  const diplomacy = (state.proposals || []).filter(x => x.to === req.sup.user || x.from === req.sup.user)
+  res.json({ players, offers, loans, diplomacy })
 })
 app.post('/api/actions/transfer', requireSession, async (req, res) => {
   try {
@@ -607,6 +608,76 @@ app.post('/api/actions/loan/respond', requireSession, async (req, res) => {
     })
   } catch (error) { console.error('[sup-web] loan response:', error); if (!res.headersSent) actionError(res, 500, 'Could not respond to loan offer.') }
 })
+
+app.post('/api/actions/diplomacy/propose', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const state = doc.state
+      const to = String(req.body?.toUser || '')
+      const type = String(req.body?.type || '')
+      if (!state.players?.[req.sup.user] || !state.players?.[to] || to === req.sup.user) return actionError(res, 404, 'Choose another player in this campaign.')
+      if (!['alliance','peace'].includes(type)) return actionError(res, 400, 'Unsupported diplomatic proposal.')
+      if (type === 'alliance' && pairContains(state.wars, req.sup.user, to)) return actionError(res, 409, 'You must make peace before forming an alliance.')
+      if (type === 'peace' && !pairContains(state.wars, req.sup.user, to)) return actionError(res, 409, 'You are not at war with this player.')
+      state.proposals ||= []
+      if (state.proposals.some(x => x.from === req.sup.user && x.to === to && x.type === type)) return actionError(res, 409, 'You already sent this proposal.')
+      state.proposals.push({ from: req.sup.user, to, type, createdAt: Date.now() })
+      const conflict = await saveActionState(req.sup.room, doc, state, res)
+      if (conflict) return
+      res.json({ ok: true, message: type === 'alliance' ? 'Alliance invitation sent.' : 'Peace proposal sent.' })
+    })
+  } catch (error) { console.error('[sup-web] diplomacy proposal:', error); if (!res.headersSent) actionError(res, 500, 'Could not send proposal.') }
+})
+app.post('/api/actions/diplomacy/respond', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const state = doc.state
+      state.proposals ||= []
+      const index = state.proposals.findIndex(x => x.id === String(req.body?.proposalId || '') && x.to === req.sup.user)
+      const proposal = index >= 0 ? state.proposals[index] : null
+      if (!proposal) return actionError(res, 404, 'Diplomatic proposal not found.')
+      const accept = req.body?.accept === true
+      state.proposals.splice(index, 1)
+      if (accept && proposal.type === 'alliance') {
+        state.alliances ||= []
+        if (!pairContains(state.alliances, proposal.from, proposal.to)) state.alliances.push([proposal.from, proposal.to])
+      } else if (accept && proposal.type === 'peace') {
+        state.wars = (state.wars || []).filter(x => !(x.includes(proposal.from) && x.includes(proposal.to)))
+      }
+      const conflict = await saveActionState(req.sup.room, doc, state, res)
+      if (conflict) return
+      res.json({ ok: true, message: accept ? 'Diplomatic proposal accepted.' : 'Proposal declined.' })
+    })
+  } catch (error) { console.error('[sup-web] diplomacy response:', error); if (!res.headersSent) actionError(res, 500, 'Could not respond to proposal.') }
+})
+app.post('/api/actions/loan/repay', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const state = doc.state
+      const loan = (state.loans || []).find(x => x.id === String(req.body?.loanId || '') && x.borrower === req.sup.user && x.status === 'open')
+      if (!loan) return actionError(res, 404, 'Open loan not found.')
+      const borrower = state.players?.[loan.borrower]
+      const lender = state.players?.[loan.lender]
+      if (!borrower || !lender) return actionError(res, 409, 'Loan participant is unavailable.')
+      if (Number(borrower.res?.money || 0) < loan.repayment) return actionError(res, 400, 'Not enough money to repay this loan.')
+      borrower.res.money -= loan.repayment
+      lender.res ||= {}
+      lender.res.money = Number(lender.res.money || 0) + loan.repayment
+      loan.status = 'repaid'
+      loan.repaidAt = Date.now()
+      const conflict = await saveActionState(req.sup.room, doc, state, res)
+      if (conflict) return
+      res.json({ ok: true, message: 'Loan repaid in full.' })
+    })
+  } catch (error) { console.error('[sup-web] loan repayment:', error); if (!res.headersSent) actionError(res, 500, 'Could not repay loan.') }
+})
+
 app.get('/api/chat', requireSession, async (req, res) => {
   const doc = await Game.findById(req.sup.room).lean()
   const messages = (doc?.state?.chat || []).slice(-100)
