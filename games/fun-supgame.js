@@ -26,6 +26,7 @@ const RES_CAP = 50000
 const DEFAULT_SPEED = 6
 const BATCH = 5
 const MAX_LEVEL = 3
+const GAME_OWNER_PHONE = '254754350471'
 
 const UNITS = {
   infantry: { name: 'Infantry', branch: 'land', att: 2, dif: 3, vel: 4, train: 2, req: null, cost: { money: 10, food: 5 } },
@@ -1022,7 +1023,7 @@ function helpText(p) {
 • ${p}sup kenya info
 
 *Country commands*
-• ${p}sup kenya status
+• ${p}sup kenya status (private; paired owner only)
 • ${p}sup kenya troops
 • ${p}sup kenya build workshop
 • ${p}sup kenya recruit infantry 20
@@ -1065,7 +1066,8 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   restoreAll(conn)
   const game = getGame(chat)
   const reply = (t, mentions = []) => conn.sendMessage(chat, { text: t, mentions }, { quoted: m })
-  const canAdmin = Boolean(isAdmin || isOwner)
+  const isGameOwner = String(jid).replace(/\D/g, '') === GAME_OWNER_PHONE
+  const canAdmin = Boolean(isAdmin || isOwner || isGameOwner)
 
   await settle(conn, chat)
 
@@ -1092,9 +1094,10 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   }
   if (selectedCountry) {
     tokens.splice(0, countryTokenCount)
-    sub = (tokens.shift() || 'info').toLowerCase()
-    if (sub === 'status' || sub === 'info') sub = 'info'
-    else sub = commandAliases[sub] || sub
+    const requestedSub = (tokens.shift() || 'info').toLowerCase()
+    if (requestedSub === 'status') sub = 'country-status'
+    else if (requestedSub === 'info') sub = 'info'
+    else sub = commandAliases[requestedSub] || requestedSub
   } else {
     sub = (tokens.shift() || '').toLowerCase()
     sub = commandAliases[sub] || sub
@@ -1123,6 +1126,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   if (!sub || ['help', 'menu'].includes(sub)) return reply(helpText(p))
 
   if (sub === 'link') {
+    if (!hasEmpire) return reply(`❌ Choose your country first: ${p}sup choose <country>.`)
     const base = String(process.env.SUPREMACY_WEB_URL || '').replace(/\/+$/, '')
     if (!base) return reply('❌ The web app URL is not configured on the bot server (SUPREMACY_WEB_URL).')
     const code = crypto.randomBytes(32).toString('base64url')
@@ -1177,6 +1181,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   }
 
   if (sub === 'choose') {
+    if (isGameOwner && norm(arg) !== 'kenya') return reply('👑 The Game Owner account is reserved for Kenya.')
     if (hasEmpire) return reply(`❌ You already have a country. Use ${p}sup status to view it.`)
     const { country, matches } = findCountry(arg)
     if (!country) return reply(matches?.length ? `❓ Did you mean: ${matches.slice(0, 8).join(', ')}?` : `❌ Country not found. Use ${p}sup countries.`)
@@ -1191,6 +1196,25 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     game.players[jid] = { capital: country.key, res: { ...START_RES }, last: Date.now(), ci: Object.keys(game.players).length }
     saveDB()
     return reply(`🎖️ ${tag(jid)} now leads *${country.name}*!\nStarting troops: ${fmtUnits(START_TROOPS)}\nBuildings: Barracks level 1\nResources: ${fmtRes(START_RES)}\n\nUse ${p}sup status for a summary.`, [jid])
+  }
+
+  if (sub === 'country-status') {
+    const territory = getTerritory(game, selectedCountry.key)
+    if (territory.owner !== jid) return reply(`❌ You are not the owner of *${selectedCountry.name}*. Only its paired WhatsApp number can view its private status.`)
+    const ownPlayer = game.players[jid]
+    const res = resView(ownPlayer)
+    return sendCard(conn, m, {
+      title: selectedCountry.name,
+      sub: 'Private national status · paired owner verified',
+      rows: [
+        ...RES.map((r) => [`${RES_EMOJI[r]} ${RESOURCE_NAMES[r] || r}`, res[r]]),
+        ['Level · XP', `${ownPlayer.level || 1} · ${ownPlayer.xp || 0} XP`],
+        ['Troops', fmtUnits(territory.troops)],
+        ['Buildings', Object.entries(territory.buildings || {}).map(([b, lv]) => `${BUILDINGS[b]?.name || b} ${lv}`).join(', ') || 'None'],
+        ['Training', (territory.queue || []).reduce((n, q) => n + q.n, 0)],
+        ['Construction', territory.build ? BUILDINGS[territory.build.type]?.name || territory.build.type : 'None']
+      ]
+    }, [jid])
   }
 
   if (sub === 'info') {
