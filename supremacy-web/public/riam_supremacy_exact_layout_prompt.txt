@@ -1,0 +1,120 @@
+================================================================================
+RIAM SUPREMACY 888 — MASTER MOBILE HUD PROMPT FOR CHATGPT
+================================================================================
+
+HOW TO USE THIS FILE:
+1. Open ChatGPT and upload:
+   - Your 4 mobile UI mockup images (Home, World Map, Military, Build & Economy)
+   - Your current `style.css` file
+   - Your current `layout.js` file
+2. Upload this `.txt` file (or paste its entire contents into the chat).
+3. Download or copy the updated `style.css` and `layout.js` files ChatGPT outputs
+   and replace ONLY those two files in your Render project.
+   (Do NOT alter `index.html` or `app.js`.)
+
+================================================================================
+COPY-PASTE PROMPT FOR CHATGPT:
+================================================================================
+
+I am uploading my 4 mobile UI design mockups (Home, World Map, Military, and Build & Economy) along with my current `style.css` and `layout.js` files for my WhatsApp strategy mini-app (RIAM SUPREMACY 888).
+
+Rewrite ONLY `style.css` and `layout.js` so my web app matches the exact layout, glossy gold/navy/emerald styling, interactive map, and mobile bottom navigation shown in my 4 attached mockups—while keeping 100% compatibility with my existing `index.html` and `app.js`.
+
+--------------------------------------------------------------------------------
+1. STRICT BACKEND & DOM COMPATIBILITY RULES (DO NOT BREAK)
+--------------------------------------------------------------------------------
+- Do NOT ask me to modify `index.html` or `app.js`.
+- Every DOM ID, form ID, select ID, input ID, button ID, and global callback expected by `app.js` MUST remain present and functional in the DOM:
+  * Global hooks: `window.riamNavigate(pageName)`, `window.riamSetDashboard(data)`, `window.riamSetAccount(user, isOwner, room)`
+  * Screens & Header: `#app-screen`, `#pair-screen`, `#connection`, `#room-title`, `#player-label`, `#campaign-room-label`, `#account-user`, `#account-number`, `#logout`, `#app-error`
+  * Overview & Lists: `#players`, `#territories`, `#armies`, `#speed`, `#territory-list`, `#resources`, `#military`, `#diplomacy`, `#event-list`
+  * Construction, Recruitment & Trade: `#build-form`, `#build-territory`, `#build-type`, `#recruit-form`, `#recruit-territory`, `#recruit-type`, `#recruit-amount`, `#trade-form`, `#trade-from`, `#trade-to`, `#trade-amount`, `#action-message`
+  * Rewards & XP: `#player-level`, `#player-xp`, `#xp-bar`, `#objectives-list`, `#inventory-list`, `#claim-reward`, `#reward-countdown`, `#reward-message`
+  * Support: `#request-form`, `#request-resource`, `#request-amount`, `#request-reason`, `#request-message`
+  * Military: `#move-form`, `#move-origin`, `#move-destination`, `#move-infantry`, `#move-cavalry`, `#move-artillery`, `#move-tank`, `#move-fighter`, `#move-bomber`, `#move-armored_car`, `#move-submarine`, `#move-destroyer`, `#move-cruiser`, `#move-battleship`, `#war-form`, `#war-player`, `#army-list`, `#military-message`
+  * Diplomacy & Social: `#diplomacy-form`, `#diplomacy-player`, `#diplomacy-type`, `#diplomacy-list`, `#diplomacy-message`, `#transfer-form`, `#transfer-player`, `#transfer-resource`, `#transfer-amount`, `#loan-form`, `#loan-player`, `#loan-amount`, `#loan-repayment`, `#loan-hours`, `#loan-list`, `#social-message`
+  * Chat & Admin: `#chat-messages`, `#chat-form`, `#chat-input`, `#owner-panel`, `#grant-form`, `#admin-player`, `#admin-resource`, `#admin-amount`, `#level-form`, `#level-player`, `#admin-level`, `#pending-requests`, `#refresh-requests`, `#admin-message`
+- Output the COMPLETE `style.css` and `layout.js` files with zero placeholders, abbreviations, or skipped sections.
+
+--------------------------------------------------------------------------------
+2. GLOBAL MOBILE HUD SHELL & VISUAL THEME (`style.css` + `layout.js`)
+--------------------------------------------------------------------------------
+- Aesthetic: Glossy 3D strategy game HUD (matching the attached screenshots):
+  * Canvas background: Deep midnight navy radial gradient (`#070e1a` to `#132642`) with subtle metallic grid lines.
+  * Panels & Cards: Dark slate-navy gradient (`linear-gradient(160deg, #162842 0%, #0c1726 100%)`), `1px solid rgba(212, 165, 68, 0.35)` or `rgba(100, 155, 225, 0.28)` beveled borders, `border-radius: 14px`, and inner top highlights (`box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 10px 24px rgba(0,0,0,0.65)`).
+  * Gold Primary Buttons & Active Tabs: Glossy vertical gold gradient (`linear-gradient(180deg, #f7cf68 0%, #c48516 100%)`), border `1px solid #ffe08a`, dark brown bold text (`#1a1004`), subtle inner top glow.
+  * Emerald Confirm Buttons (Exchange Resources, Accept Loan): Glossy vertical emerald gradient (`linear-gradient(180deg, #38dc7e 0%, #167640 100%)`), border `1px solid #63f5a1`, bold white text.
+  * Crimson Danger Buttons (Declare War, Decline): Glossy vertical crimson gradient (`linear-gradient(180deg, #d94343 0%, #871c1c 100%)`), border `1px solid #ff7b7b`, bold white text.
+  * Metallic Slate Buttons (Quick Actions, `-` / `+` steppers): Steel-blue vertical gradient (`linear-gradient(180deg, #283e5c 0%, #162438 100%)`), border `1px solid #43628a`.
+- Sticky Top Bar (`58px` height):
+  * Left: Gold 3D crown icon (`♛`) + `RIAM · SUPREMACY 888` and subtitle `GLOBAL STRATEGY · BUILD · CONQUER`.
+  * Right: Live green status pill (`Live Campaign` + user JID), notification bell icon (shortcuts to `Activity`), and circular player nation flag avatar with a gold `Game Owner` / `Player` badge underneath that toggles the account dropdown card.
+- Sticky Persistent 5-Resource Strip (directly below Top Bar on all pages):
+  * 5 equal pill cards for `Money`, `Food`, `Wood`, `Steel`, and `Oil` with custom inline SVG icons (cash stack, wheat bundle, wood logs, steel ingot, oil barrel), tabular gold numbers synced live from `player.res`, and a green `+` badge on each card that navigates to `Trade & Loans` (or `Support`).
+- Sticky Bottom Navigation Bar (`66px` height):
+  * 6 thumb-sized tabs locked to the bottom of the viewport:
+    1. `Home` (house icon)
+    2. `Map` -> opens `World Map` (globe icon)
+    3. `Military` -> opens `Military` (crossed swords / tank icon)
+    4. `Build` -> opens `Construction` (crane icon, also includes Recruitment section)
+    5. `Trade` -> opens `Trade & Loans` (exchange arrows icon)
+    6. `More` (hamburger icon) -> opens the full slide-over command drawer containing all remaining pages (`My Nation`, `Recruitment`, `Diplomacy`, `Rewards & XP`, `Campaign Chat`, `Activity`, `Support`, `Admin Panel`, `Account`).
+  * The active bottom tab uses a rounded gold-gradient highlight box (`#f7cf68` to `#c48516`) with dark text/icon.
+
+--------------------------------------------------------------------------------
+3. PAGE-BY-PAGE LAYOUT SPECIFICATIONS (`layout.js`)
+--------------------------------------------------------------------------------
+A. HOME SCREEN (Matches Mockup 1):
+   - Nation Banner Card: Nation flag (`https://flagcdn.com/w80/{iso2}.png`), bold Nation Name (e.g., `Kenya`), golden pill tag `YOUR NATION`, and subtitle `Territories: X | Level: Y | XP: Z`.
+   - Tactical World Map Preview Card:
+     * Dark satellite-styled tactical SVG world map highlighting the player's territory in glowing green (`#2ecc71`) with trajectory lines to active war targets in red (`#e74c3c`).
+     * Bottom-left overlay pill inside the map: `Active Wars: [Player] vs [Target]` and `Territories Held: X`. Tapping the map opens `World Map`.
+   - Next Reward Banner:
+     * Rich purple gradient card (`linear-gradient(135deg, #321d54, #1b1030)`) with gift box icon, `Next Reward` title, live countdown synced to `#reward-countdown`, and a glossy gold `Claim Reward` button wired to `#claim-reward`.
+   - Quick Actions Row:
+     * Horizontal 3-button grid with custom SVG icons: `Train Units` (jumps to `Build`/`Recruitment`), `Build Building` (jumps to `Build`), and `Request Resources` (jumps to `Support`).
+   - Recent Activity Card:
+     * Displays the latest 3 items from `#event-list` with gold trophy/hammer/handshake icons and timestamps, plus a `View All ->` link to `Activity`.
+
+B. WORLD MAP SCREEN (Matches Mockup 2):
+   - Header bar with `WORLD MAP` title, gold `TERRITORIES HELD: X` badge, and search/filter icon.
+   - Interactive Zoomable Tactical World Map:
+     * Renders an SVG world map with territory markers and borders colored live from `#territory-list` (`YOUR NATION` = green `#2ecc71`, `OCCUPIED` = red `#e74c3c`, `NEUTRAL` = slate `#2a3f5c`).
+     * Tapping any country displays a floating glassmorphic popup card over the map showing the country's flag, clean name, status (`OCCUPIED` / `NEUTRAL` / `YOUR NATION`), and two action buttons: crimson `DECLARE WAR / ATTACK` (jumps to `Military` and pre-selects that target) and slate `DIPLOMACY` (jumps to `Diplomacy`).
+   - `TERRITORY STATUS (LIVE DATA)` List:
+     * Styled cards below the map with country flag on the left, clean name + subtitle on the middle, and rounded status pills (`YOUR NATION` green, `OCCUPIED` red, `NEUTRAL` slate) on the right, synced automatically via `MutationObserver` on `#territory-list`.
+
+C. MILITARY & WAR ROOM SCREEN (Matches Mockup 3):
+   - Header bar with crossed-swords gold icon, `MILITARY & WAR ROOM` title, and `Level: X | Nation: Y` badge.
+   - `ARMY MOVEMENT` Card (`#move-form`):
+     * Styled Origin & Destination dropdowns side-by-side (`#move-origin`, `#move-destination`).
+     * 2-column Unit Selection grid with unit icons, labels, and interactive `-` / `+` stepper buttons flanking the numeric inputs (`#move-infantry`, `#move-cavalry`, `#move-artillery`, `#move-tank`, `#move-fighter`, `#move-battleship`, etc.).
+     * Full-width glossy gold `SEND ARMY` submit button.
+   - `ACTIVE WARS & DIPLOMACY` Card (`#war-form`):
+     * Red-bordered active war highlight box (`#diplomacy`) plus target player dropdown (`#war-player`), crimson `DECLARE WAR` button, and slate `Alliances & Peace` shortcut button.
+   - `ARMIES ON THE MOVE` Card (`#army-list`):
+     * Displays marching armies with progress bars, arrival timers, and recent military log lines.
+
+D. BUILD & ECONOMY SCREEN (Matches Mockup 4):
+   - Combine `Construction` (`#build-form`) and `Recruitment` (`#recruit-form`) cleanly at the top under `CONSTRUCTION & RECRUITMENT` with illustrated building/unit icons, `-` / `+` amount steppers, and gold `Build / Upgrade` & `Train Units` buttons.
+   - `RESOURCE EXCHANGE` Card (`#trade-form`):
+     * Clean 2-row swap layout for `Sell` (`#trade-from`), `Receive` (`#trade-to`), `Amount` (`#trade-amount`), live exchange rate preview, and a full-width glossy green `Exchange Resources` button.
+   - `LOANS & TRANSFERS` Card:
+     * Embeds `#loan-list` (with glossy crimson `Decline` and emerald `Accept Loan` buttons), `#transfer-form` (`Send Resources`), and `#loan-form` (`Offer a Loan`).
+
+--------------------------------------------------------------------------------
+4. BACKEND TERRITORY TYPO NORMALIZER (`layout.js`)
+--------------------------------------------------------------------------------
+- Include a clean mapping table in `layout.js` so misspelled backend territory keys display clean names and valid FlagCDN ISO-2 codes without altering the underlying `<option value="...">` strings submitted to the server:
+  * `nitedkingdom` -> `{ name: "United Kingdom", iso: "gb" }`
+  * `rance` -> `{ name: "France", iso: "fr" }`
+  * `spaln` -> `{ name: "Spain", iso: "es" }`
+  * `portgal` -> `{ name: "Portugal", iso: "pt" }`
+  * `belgim` -> `{ name: "Belgium", iso: "be" }`
+  * `kenya` -> `{ name: "Kenya", iso: "ke" }`
+  * `italy` -> `{ name: "Italy", iso: "it" }`
+  * `germany` -> `{ name: "Germany", iso: "de" }`
+  * `netherlands` -> `{ name: "Netherlands", iso: "nl" }`
+  * Default fallback: format snake_case/camelCase to Title Case and use a crown/globe fallback icon if ISO code is unknown.
+
+================================================================================
