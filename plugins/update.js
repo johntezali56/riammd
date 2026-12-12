@@ -42,7 +42,6 @@ bot({
     const remoteVersion = packageResponse.data?.version || 'unknown';
     let installedVersion = 'unknown';
     try { installedVersion = require('../package.json').version || 'unknown'; } catch (_) {}
-    let installedVersion = 'unknown';
     try { installedVersion = require('../package.json').version || 'unknown'; } catch (_) {}
     if (!latestCommit) throw new Error('GitHub did not return the latest commit SHA.');
 
@@ -119,7 +118,7 @@ bot({
 
     await sock.sendMessage(chatId, {
       text: '✅ *Riam-MD updated successfully!*\n\n📦 Version: *v' + remoteVersion +
-        '*\n🔖 Commit: ' + latestCommit.slice(0, 7) + '\n📝 Files updated: ' + updated +
+        '*\n🔄 Version: v' + installedVersion + ' → *v' + remoteVersion + '*\n🔖 Commit: ' + latestCommit.slice(0, 7) + '\n📝 Files updated: ' + updated +
         '\n⏭️ Items preserved: ' + skipped + '\n\n🔄 Restarting bot...',
     });
 
