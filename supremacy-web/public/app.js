@@ -185,7 +185,7 @@ submitAction('trade-form','/api/actions/trade',() => ({ from:$('trade-from').val
 async function loadSocialPanel() {
   const data = await request('/api/social')
   const options = data.players.map(p => ({ value: p.user, label: (p.capital || 'Unassigned') + ' · L' + p.level + ' · ' + p.user }))
-  for (const id of ['transfer-player','loan-player','war-player']) {
+  for (const id of ['transfer-player','loan-player','war-player','diplomacy-player']) {
     const select = $(id)
     const previous = select.value
     select.innerHTML = options.map(o => '<option value="' + escapeHtml(o.value) + '">' + escapeHtml(o.label) + '</option>').join('')
@@ -199,8 +199,9 @@ async function loadSocialPanel() {
       number(offer.amount) + ' money · repay ' + number(offer.repayment) + ' · status ' + escapeHtml(offer.status) +
       (incoming && offer.status === 'pending' ? '<br><button data-loan-id="' + escapeHtml(offer.id) + '" data-accept="true">Accept</button><button data-loan-id="' + escapeHtml(offer.id) + '" data-accept="false">Decline</button>' : '') + '</div>')
   }
-  for (const loan of data.loans || []) lines.push('<div class="loan-entry">Loan ' + number(loan.amount) + ' · repayment ' + number(loan.repayment) + ' · ' + escapeHtml(loan.status) + '</div>')
+  for (const loan of data.loans || []) lines.push('<div class="loan-entry">Loan ' + number(loan.amount) + ' · repayment ' + number(loan.repayment) + ' · ' + escapeHtml(loan.status) + (loan.borrower === currentUser && loan.status === 'open' ? '<br><button data-repay-loan="' + escapeHtml(loan.id) + '">Repay loan</button>' : '') + '</div>')
   $('loan-list').innerHTML = lines.join('') || '<p class="muted">No loan offers or active loans.</p>'
+  $('diplomacy-list').innerHTML = (data.diplomacy || []).map(p => '<div class="loan-entry"><strong>' + escapeHtml(p.type) + '</strong><br>' + escapeHtml(p.from) + ' → ' + escapeHtml(p.to) + '<br>' + (p.to === currentUser ? '<button data-proposal-id="' + escapeHtml(p.id) + '" data-accept="true">Accept</button><button data-proposal-id="' + escapeHtml(p.id) + '" data-accept="false">Decline</button>' : 'Awaiting response') + '</div>').join('') || '<p class="muted">No pending proposals.</p>'
 }
 async function loadChat() {
   const data = await request('/api/chat')
@@ -304,6 +305,43 @@ $('loan-list').addEventListener('click', async event => {
     await loadSocialPanel()
     await load()
   } catch (error) { $('social-message').textContent = error.message; btn.disabled = false }
+})
+$('diplomacy-form').addEventListener('submit', async event => {
+  event.preventDefault()
+  const button = event.currentTarget.querySelector('button')
+  button.disabled = true
+  try {
+    const result = await request('/api/actions/diplomacy/propose', { method: 'POST', body: JSON.stringify({
+      toUser: $('diplomacy-player').value, type: $('diplomacy-type').value
+    }) })
+    $('diplomacy-message').textContent = result.message
+    await loadSocialPanel()
+  } catch (error) { $('diplomacy-message').textContent = error.message }
+  finally { button.disabled = false }
+})
+$('diplomacy-list').addEventListener('click', async event => {
+  const button = event.target.closest('button[data-proposal-id]')
+  if (!button) return
+  button.disabled = true
+  try {
+    const result = await request('/api/actions/diplomacy/respond', { method: 'POST', body: JSON.stringify({
+      proposalId: button.dataset.proposalId, accept: button.dataset.accept === 'true'
+    }) })
+    $('diplomacy-message').textContent = result.message
+    await loadSocialPanel()
+    await load()
+  } catch (error) { $('diplomacy-message').textContent = error.message; button.disabled = false }
+})
+$('loan-list').addEventListener('click', async event => {
+  const button = event.target.closest('button[data-repay-loan]')
+  if (!button) return
+  button.disabled = true
+  try {
+    const result = await request('/api/actions/loan/repay', { method: 'POST', body: JSON.stringify({ loanId: button.dataset.repayLoan }) })
+    $('social-message').textContent = result.message
+    await loadSocialPanel()
+    await load()
+  } catch (error) { $('social-message').textContent = error.message; button.disabled = false }
 })
 $('chat-form').addEventListener('submit', async event => {
   event.preventDefault()
