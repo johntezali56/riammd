@@ -284,7 +284,11 @@ $('claim-reward').addEventListener('click', async () => {
     const result = await request('/api/actions/reward/claim', { method: 'POST', body: '{}' })
     const base = result.reward.base.type === 'resource'
       ? number(result.reward.base.amount) + ' ' + result.reward.base.resource
-      : number(result.reward.base.amount) + ' XP'
+      : result.reward.base.type === 'unit'
+        ? number(result.reward.base.amount) + ' ' + result.reward.base.unit
+        : result.reward.base.type === 'building'
+          ? result.reward.base.building + ' upgrade × ' + result.reward.base.amount
+          : number(result.reward.base.amount) + ' XP'
     $('reward-message').textContent = 'Received ' + base + ' and special reward: ' + result.reward.special.item.replaceAll('_',' ') + ' × ' + result.reward.special.amount + '.'
     await load()
   } catch (error) { $('reward-message').textContent = error.message; btn.disabled = false }
