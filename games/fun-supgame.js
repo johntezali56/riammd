@@ -181,7 +181,6 @@ const saveDB = () => {
 const loadedMongoRooms = new Set()
 async function ensureMongoGame(chat) {
   await ensureMongo()
-  if (loadedMongoRooms.has(chat)) return
   const doc = await SupGame.findById(chat).lean()
   if (doc && doc.state) db.games[chat] = doc.state
   else if (db.games[chat]) await SupGame.create({ _id: chat, state: db.games[chat], updatedAt: new Date() })
@@ -530,6 +529,7 @@ function dueEvents(game, now) {
 }
 
 async function settle(conn, chat) {
+  try { await ensureMongoGame(chat) } catch (e) { console.error('[sup] settle refresh failed:', e.message); return }
   const game = db.games[chat]
   if (!game) return
   const now = Date.now()
@@ -1280,7 +1280,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     if (!Number.isFinite(value) || value <= 0 || value > 1000) return reply(`❌ Usage: ${p}sup speed <game hours per real minute> (now: ${game.speed})`)
     for (const id of Object.keys(game.players)) accrue(game, id)
     game.speed = value
-    saveDB()
+    await saveDB()
     return reply(`⏩ Game speed set to *${value}* game hours per real minute.`)
   }
 
@@ -1290,7 +1290,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     const timer = timers.get(chat)
     if (timer) clearTimeout(timer)
     timers.delete(chat)
-    saveDB()
+    await saveDB()
     return reply('🗑️ Game has been reset.')
   }
 
@@ -1303,12 +1303,12 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
       const [prop] = game.proposals.splice(idx, 1)
       if (prop.type === 'peace') {
         game.wars = game.wars.filter((x) => !(x.includes(prop.from) && x.includes(prop.to)))
-        saveDB()
+        await saveDB()
         return reply(`🕊️ Peace signed between ${tag(prop.from)} and ${tag(prop.to)}.`, [prop.from, prop.to])
       }
       game.wars = game.wars.filter((x) => !(x.includes(prop.from) && x.includes(prop.to)))
       game.alliances.push([prop.from, prop.to])
-      saveDB()
+      await saveDB()
       return reply(`🤝 Alliance formed between ${tag(prop.from)} and ${tag(prop.to)}!`, [prop.from, prop.to])
     }
 
@@ -1320,7 +1320,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
       if (allied(game, jid, target)) return reply(`❌ You are allies: first use ${p}sup break @player.`)
       if (atWar(game, jid, target)) return reply('ℹ️ You are already at war.')
       game.wars.push([jid, target])
-      saveDB()
+      await saveDB()
       return reply(`⚔️ *WAR!* ${tag(jid)} declares war on ${tag(target)}!`, [jid, target])
     }
 
@@ -1328,14 +1328,14 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
       if (!atWar(game, jid, target)) return reply('ℹ️ You are not at war.')
       game.proposals = game.proposals.filter((x) => !(x.from === jid && x.to === target && x.type === 'peace'))
       game.proposals.push({ from: jid, to: target, type: 'peace' })
-      saveDB()
+      await saveDB()
       return reply(`🕊️ ${tag(jid)} proposes peace to ${tag(target)}.\n${tag(target)} write ${p}sup accept.`, [jid, target])
     }
 
     if (sub === 'break') {
       const before = game.alliances.length
       game.alliances = game.alliances.filter((x) => !(x.includes(jid) && x.includes(target)))
-      saveDB()
+      await saveDB()
       return reply(before === game.alliances.length ? 'ℹ️ You are not allies.' : `💔 Alliance broken with ${tag(target)}.`, [target])
     }
 
@@ -1343,7 +1343,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     if (atWar(game, jid, target)) return reply('❌ You are at war: make peace first.')
     game.proposals = game.proposals.filter((x) => !(x.from === jid && x.to === target && x.type === 'alliance'))
     game.proposals.push({ from: jid, to: target, type: 'alliance' })
-    saveDB()
+    await saveDB()
     return reply(`📨 ${tag(jid)} proposes an alliance to ${tag(target)}.\n${tag(target)} write ${p}sup accept.`, [jid, target])
   }
 
@@ -1425,7 +1425,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     addPlayerXp(game, jid, 20)
     const ms = gameMs(game, b.hours * next)
     t.build = { type: bKey, level: next, finishAt: Date.now() + ms }
-    saveDB()
+    await saveDB()
     rearm(conn, chat)
     return reply(`🏗️ Construction of *${b.name}* level ${next} started in *${COUNTRY_MAP[where.key].name}*.\nCost: ${fmtRes(cost)}\nReady in *${formatMs(ms)}*`)
   }
@@ -1456,7 +1456,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     const ms = gameMs(game, hours)
     const start = Math.max(Date.now(), ...t.queue.map((q) => q.finishAt))
     t.queue.push({ unit: unitKey, n, finishAt: start + ms })
-    saveDB()
+    await saveDB()
     rearm(conn, chat)
     return reply(`🪖 Training started: *${n} ${unit.name}* in *${COUNTRY_MAP[where.key].name}*\nCost: ${fmtRes(cost)}\nReady in *${formatMs(start + ms - Date.now())}*`)
   }
@@ -1474,7 +1474,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     if (!isGameOwner) player.res[from] -= qty
     player.res[to] = Math.min(RES_CAP, (player.res[to] || 0) + gained)
     addPlayerXp(game, jid, 5)
-    saveDB()
+    await saveDB()
     return reply(`🏛️ Exchanged ${qty} ${from} → *${gained} ${to}* (fee 10%).`)
   }
 
@@ -1519,7 +1519,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     removeUnits(available, units)
     const army = { id: game.nextArmy++, owner: jid, from: originKey, to: dest.country.key, units, departAt: Date.now(), arriveAt: Date.now() + duration }
     game.armies.push(army)
-    saveDB()
+    await saveDB()
     rearm(conn, chat)
 
     const hostile = destTerritory.owner !== jid
