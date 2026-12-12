@@ -166,10 +166,11 @@ const actionLocks = new Map()
 async function withRoomLock(room, task) {
   const prior = actionLocks.get(room) || Promise.resolve()
   let release
-  const next = new Promise(resolve => { release = resolve })
-  actionLocks.set(room, prior.then(() => next))
+  const gate = new Promise(resolve => { release = resolve })
+  const tail = prior.then(() => gate)
+  actionLocks.set(room, tail)
   await prior
-  try { return await task() } finally { release(); if (actionLocks.get(room) === next) actionLocks.delete(room) }
+  try { return await task() } finally { release(); if (actionLocks.get(room) === tail) actionLocks.delete(room) }
 }
 function actionError(res, status, error) { return res.status(status).json({ error }) }
 async function saveActionState(room, doc, state, res) {
