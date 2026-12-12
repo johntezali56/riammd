@@ -5,8 +5,8 @@ async function clearCommand(sock, chatId, message) {
         // Clear the chat and include the .clear command itself in the clear request.
         const lastMessages = message?.key ? [{
             key: message.key,
-            messageTimestamp: message.messageTimestamp || Math.floor(Date.now() / 1000),
-        }] : undefined;
+            messageTimestamp: Number(message.messageTimestamp) || Math.floor(Date.now() / 1000),
+        }] : [];
 
         if (typeof sock.chatModify !== 'function') {
             throw new Error('This WhatsApp connection does not support chat clearing.');
@@ -32,8 +32,8 @@ const { bot } = require('../lib/pluginLoader');
 
 bot({
     command: ['clear', 'clr', 'clearchat'],
-    description: 'Clear group chat',
-    category: 'group',
-}, async (sock, chatId, message, args, query, ctx) => {
-    if (ctx.isGroup) await clearCommand(sock, chatId, message);
+    description: 'Clear the current chat from the linked WhatsApp account',
+    category: 'owner',
+}, async (sock, chatId, message) => {
+    await clearCommand(sock, chatId, message);
 });
