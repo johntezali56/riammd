@@ -44,7 +44,8 @@ const sessionSchema = new mongoose.Schema({
   hash: { type: String, required: true, unique: true },
   room: { type: String, required: true },
   user: { type: String, required: true },
-  expiresAt: { type: Date, required: true, index: { expires: 0 } }
+  expiresAt: { type: Date, required: true, index: { expires: 0 } },
+  lastSeenAt: { type: Date, default: Date.now }
 }, { collection: 'sup_web_sessions', versionKey: false })
 
 const Game = mongoose.model('SupGame', gameSchema)
@@ -68,7 +69,7 @@ async function requireSession(req, res, next) {
     if (!raw) return res.status(401).json({ error: 'Pair this browser with WhatsApp first.' })
     const session = await WebSession.findOne({ hash: sha256(raw), expiresAt: { $gt: new Date() } }).lean()
     if (!session) return res.status(401).json({ error: 'Session expired. Generate a new link in WhatsApp.' })
-    req.sup = { room: session.room, user: session.user, isOwner: String(session.user).split('@')[0].split(':')[0].replace(/\D/g, '') === OWNER_PHONE }
+    req.sup = { room: session.room, user: session.user, sessionHash: sha256(raw), isOwner: String(session.user).split('@')[0].split(':')[0].replace(/\D/g, '') === OWNER_PHONE }
     next()
   } catch (error) {
     console.error('[sup-web] session error:', error.message)
@@ -106,7 +107,8 @@ app.post('/api/pair', async (req, res) => {
       hash: sha256(sessionValue),
       room: pair.room,
       user: pair.user,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      lastSeenAt: new Date()
     })
     res.setHeader('Set-Cookie', sessionCookie(sessionValue))
     res.json({ ok: true })
@@ -125,8 +127,10 @@ app.post('/api/logout', async (req, res) => {
 
 app.get('/api/me', requireSession, async (req, res) => {
   try {
+    await WebSession.updateOne({ hash: req.sup.sessionHash }, { $set: { lastSeenAt: new Date() } })
+    const onlineUsers = await WebSession.distinct('user', { room: req.sup.room, expiresAt: { $gt: new Date() }, lastSeenAt: { $gt: new Date(Date.now() - 60000) } })
     const doc = await Game.findById(req.sup.room).lean()
-    if (!doc) return res.json({ room: req.sup.room, user: req.sup.user, game: null })
+    if (!doc) return res.json({ room: req.sup.room, user: req.sup.user, onlinePlayers: onlineUsers.length, game: null })
     const state = doc.state || {}
     const storedPlayer = state.players?.[req.sup.user] || null
     const player = storedPlayer ? {
@@ -159,6 +163,7 @@ app.get('/api/me', requireSession, async (req, res) => {
       isOwner: req.sup.isOwner,
       game: {
         speed: state.speed || 6,
+        onlinePlayers: onlineUsers.length,
         player,
         players: Object.keys(state.players || {}).length,
         territories,
