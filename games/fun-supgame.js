@@ -1057,6 +1057,9 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   const hasEmpire = Boolean(player && owned(game, jid).length)
   const target = m.mentionedJid?.[0] || m.quoted?.sender
 
+  // Global .sup info: show the player's empire overview, or help before choosing a country.
+  if (sub === 'info' && !selectedCountry && !arg) sub = hasEmpire ? 'status' : 'help'
+
   if (player) accrue(game, jid)
 
   const capitalOf = () => (owned(game, jid).includes(player.capital) ? player.capital : owned(game, jid)[0])
