@@ -623,7 +623,7 @@ app.post('/api/actions/diplomacy/propose', requireSession, async (req, res) => {
       if (type === 'peace' && !pairContains(state.wars, req.sup.user, to)) return actionError(res, 409, 'You are not at war with this player.')
       state.proposals ||= []
       if (state.proposals.some(x => x.from === req.sup.user && x.to === to && x.type === type)) return actionError(res, 409, 'You already sent this proposal.')
-      state.proposals.push({ from: req.sup.user, to, type, createdAt: Date.now() })
+      state.proposals.push({ id: crypto.randomUUID(), from: req.sup.user, to, type, createdAt: Date.now() })
       const conflict = await saveActionState(req.sup.room, doc, state, res)
       if (conflict) return
       res.json({ ok: true, message: type === 'alliance' ? 'Alliance invitation sent.' : 'Peace proposal sent.' })
