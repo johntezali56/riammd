@@ -6,6 +6,7 @@ const appScreen = $('app-screen')
 const number = value => new Intl.NumberFormat().format(Math.floor(Number(value || 0)))
 let catalog = null
 let currentGame = null
+let currentUser = ''
 
 async function request(url, options = {}) {
   const response = await fetch(url, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...options })
@@ -57,6 +58,7 @@ function render(data) {
   appScreen.hidden = false
   $('connection').innerHTML = '<i></i> Connected'
   $('room-title').textContent = 'Campaign room'
+  currentUser = data.user
   $('player-label').textContent = data.user
   const game = data.game
   currentGame = game
@@ -72,6 +74,8 @@ function render(data) {
   }
   $('owner-panel').hidden = !data.isOwner
   if (data.isOwner) loadAdminPanel().catch(error => { $('admin-message').textContent = error.message })
+  loadSocialPanel().catch(error => { $('social-message').textContent = error.message })
+  loadChat().catch(error => { $('chat-messages').textContent = error.message })
   if (!game) {
     $('players').textContent = '0'
     $('territories').textContent = '0'
@@ -160,6 +164,35 @@ submitAction('recruit-form','/api/actions/recruit',() => ({ territory:$('recruit
 submitAction('trade-form','/api/actions/trade',() => ({ from:$('trade-from').value, to:$('trade-to').value, amount:Number($('trade-amount').value) }))
 
 
+
+async function loadSocialPanel() {
+  const data = await request('/api/social')
+  const options = data.players.map(p => ({ value: p.user, label: (p.capital || 'Unassigned') + ' · L' + p.level + ' · ' + p.user }))
+  for (const id of ['transfer-player','loan-player']) {
+    const select = $(id)
+    const previous = select.value
+    select.innerHTML = options.map(o => '<option value="' + escapeHtml(o.value) + '">' + escapeHtml(o.label) + '</option>').join('')
+    if (options.some(o => o.value === previous)) select.value = previous
+    select.disabled = !options.length
+  }
+  const lines = []
+  for (const offer of data.offers || []) {
+    const incoming = offer.to === currentUser
+    lines.push('<div class="loan-entry"><strong>' + (incoming ? 'Incoming loan offer' : 'Loan offer sent') + '</strong><br>' +
+      number(offer.amount) + ' money · repay ' + number(offer.repayment) + ' · status ' + escapeHtml(offer.status) +
+      (incoming && offer.status === 'pending' ? '<br><button data-loan-id="' + escapeHtml(offer.id) + '" data-accept="true">Accept</button><button data-loan-id="' + escapeHtml(offer.id) + '" data-accept="false">Decline</button>' : '') + '</div>')
+  }
+  for (const loan of data.loans || []) lines.push('<div class="loan-entry">Loan ' + number(loan.amount) + ' · repayment ' + number(loan.repayment) + ' · ' + escapeHtml(loan.status) + '</div>')
+  $('loan-list').innerHTML = lines.join('') || '<p class="muted">No loan offers or active loans.</p>'
+}
+async function loadChat() {
+  const data = await request('/api/chat')
+  $('chat-messages').innerHTML = (data.messages || []).map(m =>
+    '<div class="chat-message ' + (m.user === currentUser ? 'mine' : '') + '"><strong>' + escapeHtml(m.user) + '</strong><p>' + escapeHtml(m.message) + '</p></div>'
+  ).join('') || '<p class="muted">No campaign messages yet.</p>'
+  $('chat-messages').scrollTop = $('chat-messages').scrollHeight
+}
+
 async function loadAdminPanel() {
   const data = await request('/api/admin/players')
   const options = data.players.map(p => ({ value: p.user, label: (p.capital || 'Unassigned') + ' · L' + p.level + ' · ' + p.user }))
@@ -188,6 +221,61 @@ function updateRewardCountdown() {
     $('reward-countdown').textContent = 'Next reward in ' + Math.floor(seconds / 60) + 'm ' + String(seconds % 60).padStart(2, '0') + 's'
   }
 }
+
+$('transfer-form').addEventListener('submit', async event => {
+  event.preventDefault()
+  const button = event.currentTarget.querySelector('button')
+  button.disabled = true
+  try {
+    const result = await request('/api/actions/transfer', { method: 'POST', body: JSON.stringify({
+      toUser: $('transfer-player').value, resource: $('transfer-resource').value, amount: Number($('transfer-amount').value)
+    }) })
+    $('social-message').textContent = result.message
+    await load()
+  } catch (error) { $('social-message').textContent = error.message }
+  finally { button.disabled = false }
+})
+$('loan-form').addEventListener('submit', async event => {
+  event.preventDefault()
+  const button = event.currentTarget.querySelector('button')
+  button.disabled = true
+  try {
+    const result = await request('/api/actions/loan', { method: 'POST', body: JSON.stringify({
+      toUser: $('loan-player').value, amount: Number($('loan-amount').value),
+      repayment: Number($('loan-repayment').value), dueHours: Number($('loan-hours').value)
+    }) })
+    $('social-message').textContent = result.message
+    await loadSocialPanel()
+  } catch (error) { $('social-message').textContent = error.message }
+  finally { button.disabled = false }
+})
+$('loan-list').addEventListener('click', async event => {
+  const btn = event.target.closest('button[data-loan-id]')
+  if (!btn) return
+  btn.disabled = true
+  try {
+    const result = await request('/api/actions/loan/respond', { method: 'POST', body: JSON.stringify({
+      offerId: btn.dataset.loanId, accept: btn.dataset.accept === 'true'
+    }) })
+    $('social-message').textContent = result.message
+    await loadSocialPanel()
+    await load()
+  } catch (error) { $('social-message').textContent = error.message; btn.disabled = false }
+})
+$('chat-form').addEventListener('submit', async event => {
+  event.preventDefault()
+  const input = $('chat-input')
+  const button = event.currentTarget.querySelector('button')
+  const message = input.value.trim()
+  if (!message) return
+  button.disabled = true
+  try {
+    await request('/api/chat', { method: 'POST', body: JSON.stringify({ message }) })
+    input.value = ''
+    await loadChat()
+  } catch (error) { $('chat-messages').textContent = error.message }
+  finally { button.disabled = false }
+})
 $('claim-reward').addEventListener('click', async () => {
   const btn = $('claim-reward')
   btn.disabled = true
