@@ -59,9 +59,7 @@ const Account = mongoose.model('SupWebAccount', accountSchema)
 const CampaignInvite = mongoose.model('SupCampaignInvite', inviteSchema)
 
 const aliasSchema = new mongoose.Schema({ phone:String, jid:String, room:String }, {collection:'sup_phone_aliases',versionKey:false})
-const testResetSchema = new mongoose.Schema({ phone:{type:String,unique:true}, resetAt:Date }, {collection:'sup_test_resets',versionKey:false})
 const PhoneAlias = mongoose.model('SupPhoneAlias',aliasSchema)
-const TestReset = mongoose.model('SupTestReset',testResetSchema)
 
 const sha256 = value => crypto.createHash('sha256').update(value).digest('hex')
 
@@ -123,9 +121,7 @@ app.post('/api/auth/register', async (req,res) => {
   if(!allowAuthAttempt('register:'+phone,6)) return actionError(res,429,'Too many registration attempts. Try again later.')
   const invite=await CampaignInvite.findOne({tokenHash:sha256(token),active:true}).lean()
   if(!invite) return actionError(res,400,'Campaign invitation is invalid or expired. Ask the group admin for the current link.')
-  if(await Account.exists({phone})) return actionError(res,409,'This number already has an account. Use Login.')
-
-  if(phone===TEST_PHONE && phone!==OWNER_PHONE && !(await TestReset.exists({phone}))) {
+  if(phone===TEST_PHONE && phone!==OWNER_PHONE) {
    const prior=await Account.findOne({phone}).lean()
    const aliases=await PhoneAlias.find({phone,room:invite.room}).lean()
    const keys=[...new Set([prior?.user,phone+'@s.whatsapp.net',...aliases.map(a=>a.jid)].filter(Boolean))]
@@ -144,8 +140,8 @@ app.post('/api/auth/register', async (req,res) => {
     }
     await Game.updateOne({_id:invite.room},{$set:{state,updatedAt:new Date()}})
    }
-   await TestReset.create({phone,resetAt:new Date()})
   }
+  if(await Account.exists({phone})) return actionError(res,409,'This number already has an account. Use Login.')
 
   const salt=crypto.randomBytes(16).toString('hex'), passwordHash=await scrypt(password,salt)
   const user=phone+'@s.whatsapp.net'
