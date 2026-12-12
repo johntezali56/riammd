@@ -113,6 +113,18 @@
         <p id="military-message" class="muted" role="status"></p>
       </section>
       <section class="panel action-panel">
+        <div class="eyebrow">DIPLOMACY</div><h2>Alliances & peace</h2>
+        <div class="action-grid">
+          <form id="diplomacy-form" class="action-form"><h3>Send proposal</h3>
+            <label for="diplomacy-player">Player</label><select id="diplomacy-player" required></select>
+            <label for="diplomacy-type">Proposal</label><select id="diplomacy-type"><option value="alliance">Alliance invitation</option><option value="peace">Peace treaty</option></select>
+            <button type="submit">Send proposal</button>
+          </form>
+          <div class="action-form"><h3>Pending proposals</h3><div id="diplomacy-list" class="muted">Loading…</div></div>
+        </div>
+        <p id="diplomacy-message" class="muted" role="status"></p>
+      </section>
+      <section class="panel action-panel">
         <div class="eyebrow">MULTIPLAYER ECONOMY</div><h2>Trade, share & lend</h2>
         <div class="action-grid">
           <form id="transfer-form" class="action-form"><h3>Send resources</h3>
