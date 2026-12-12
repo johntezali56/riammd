@@ -100,3 +100,4 @@ if (suppliedCode) {
 }
 
 load()
+setInterval(load, 15000)
