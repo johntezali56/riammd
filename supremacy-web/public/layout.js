@@ -2,82 +2,137 @@
 
 ;(() => {
   const app = document.getElementById('app-screen')
-  if (!app) return
-  const find = id => document.getElementById(id)
-  const legacyPanels = [...app.querySelectorAll('.action-panel')]
+  if (!app || app.dataset.riamHudReady) return
+  app.dataset.riamHudReady = '1'
+  const $ = id => document.getElementById(id)
   const take = selector => {
     const node = app.querySelector(selector)
     if (node) node.remove()
     return node
   }
-  const shell = document.createElement('div')
-  shell.className = 'game-shell'
-  const sidebar = document.createElement('aside')
-  sidebar.className = 'sidebar'
-  sidebar.innerHTML = '<div class="sidebar-brand"><span class="brand-crown">♛</span><div><strong>RIAM</strong><small>SUPREMACY 888</small></div></div><div class="nav-caption">COMMAND MENU</div><nav class="side-nav" aria-label="Game navigation"></nav><div class="sidebar-foot"><span class="online-dot"></span> MULTIPLAYER ONLINE</div>'
-  const main = document.createElement('div')
-  main.className = 'game-workspace'
-  const top = document.createElement('header')
-  top.className = 'game-topbar'
-  top.innerHTML = '<button class="menu-toggle" type="button" aria-label="Open menu">☰</button><div class="top-brand"><strong>RIAM <b>· SUPREMACY 888</b></strong><small>GLOBAL STRATEGY · BUILD · CONQUER</small></div><div class="top-spacer"></div><div class="campaign-chip"><i></i><span>LIVE CAMPAIGN</span><small id="campaign-room-label">Connecting…</small></div><button class="account-toggle" type="button" aria-label="Account menu"><span class="account-avatar">♟</span><span class="account-toggle-label">ACCOUNT</span><b>⌄</b></button><div class="account-dropdown" hidden><div class="account-drop-head"><strong>Player account</strong><small id="account-user">Loading account…</small><span class="account-role">PLAYER PROFILE</span></div><button type="button" data-go="Account">◉ &nbsp; Account details</button><button type="button" data-go="Account">⚙ &nbsp; Preferences</button><button type="button" id="logout" class="logout-menu">⇥ &nbsp; Log out</button></div>'
-  const content = document.createElement('div')
-  content.className = 'page-content'
-  const pageDefs = [
-    ['Home','⌂','Campaign overview'],['World Map','◎','Territories and world control'],['My Nation','⚑','National overview and resources'],
-    ['Construction','⚒','Build and upgrade infrastructure'],['Recruitment','♜','Train and manage your forces'],['Military','⚔','Move armies and manage wars'],
-    ['Diplomacy','♧','Alliances and peace proposals'],['Trade & Loans','⇄','Exchange, share and lend resources'],
-    ['Rewards & XP','✧','Progression, objectives and rewards'],['Campaign Chat','☷','Talk with other campaign players'],
-    ['Activity','◷','Battle and campaign reports'],['Support','✉','Request help and resources'],['Admin Panel','♛','Owner controls and player support'],['Account','◉','Private account and browser settings']
-  ]
-  const pages = new Map()
-  const nav = sidebar.querySelector('.side-nav')
-  for (const [name,glyph,desc] of pageDefs) {
-    const button=document.createElement('button'); button.type='button'; button.className='nav-item'; button.dataset.page=name
-    button.innerHTML='<span class="nav-glyph">'+glyph+'</span><span>'+name+'</span>'; nav.append(button)
-    const page=document.createElement('section'); page.className='game-page'; page.dataset.page=name; page.hidden=true
-    page.innerHTML='<div class="page-heading"><div><div class="eyebrow">RIAM SUPREMACY 888</div><h1>'+name+'</h1><p>'+desc+'</p></div><span class="page-live"><i></i> LIVE</span></div>'
-    pages.set(name,page); content.append(page)
+  const cleanMap = {
+    nitedkingdom:['United Kingdom','gb'], rance:['France','fr'], spaln:['Spain','es'], spain:['Spain','es'],
+    portgal:['Portugal','pt'], belgim:['Belgium','be'], kenya:['Kenya','ke'], italy:['Italy','it'],
+    germany:['Germany','de'], netherlands:['Netherlands','nl'], unitedstates:['United States','us'],
+    nitedstates:['United States','us'], unitedarabemirates:['United Arab Emirates','ae'], nitedarabemirates:['United Arab Emirates','ae'],
+    austria:['Austria','at'], astria:['Austria','at'], switzerland:['Switzerland','ch'], luxembourg:['Luxembourg','lu'],
+    lxemborg:['Luxembourg','lu'], portugal:['Portugal','pt'], finland:['Finland','fi'], inland:['Finland','fi'],
+    lithuania:['Lithuania','lt'], lithania:['Lithuania','lt'], belarus:['Belarus','by'], belars:['Belarus','by'],
+    ukraine:['Ukraine','ua'], kraine:['Ukraine','ua'], turkey:['Turkey','tr'], trkey:['Turkey','tr'],
+    russia:['Russia','ru'], rssia:['Russia','ru'], saudiarabia:['Saudi Arabia','sa'], sadiarabia:['Saudi Arabia','sa'],
+    afghanistan:['Afghanistan','af'], aghanistan:['Afghanistan','af'], southkorea:['South Korea','kr'], sothkorea:['South Korea','kr'],
+    southafrica:['South Africa','za'], sotharica:['South Africa','za'], mozambique:['Mozambique','mz'], mozambiqe:['Mozambique','mz'],
+    uganda:['Uganda','ug'], ganda:['Uganda','ug'], tunisia:['Tunisia','tn'], tnisia:['Tunisia','tn'],
+    sudan:['Sudan','sd'], sdan:['Sudan','sd'], republicofthecongo:['Republic of the Congo','cg'], repblicothecongo:['Republic of the Congo','cg'],
+    australia:['Australia','au'], astralia:['Australia','au'], peru:['Peru','pe'], per:['Peru','pe'],
+    venezuela:['Venezuela','ve'], venezela:['Venezuela','ve'], cuba:['Cuba','cu'], cba:['Cuba','cu'],
+    northmacedonia:['North Macedonia','mk'], bosniaandherzegovina:['Bosnia and Herzegovina','ba']
   }
-  const add=(page,node)=>{if(node)pages.get(page).append(node)}
-  const card=(page,title,node)=>{if(!node)return;const wrap=document.createElement('section');wrap.className='panel game-card';const h=document.createElement('h2');h.textContent=title;wrap.append(h,node);pages.get(page).append(wrap)}
-  const welcome=take('.welcome'); if(welcome) welcome.querySelector('#logout')?.remove()
-  const stats=take('.stats')
+  const title = key => {
+    const raw = String(key || '').toLowerCase().replaceAll('_','').replaceAll('-','').replaceAll(' ','')
+    if (cleanMap[raw]) return cleanMap[raw][0]
+    return String(key || 'Unknown').replace(/([a-z])([A-Z])/g,'$1 $2').replaceAll('_',' ').replaceAll('-',' ').replace(/\b\w/g,c=>c.toUpperCase())
+  }
+  const iso = key => cleanMap[String(key||'').toLowerCase().replaceAll('_','').replaceAll('-','').replaceAll(' ','')]?.[1] || ''
+  const shell=document.createElement('div'); shell.className='hud-shell'
+  const top=document.createElement('header'); top.className='hud-topbar'
+  top.innerHTML='<div class="hud-brand"><span class="hud-crown">♛</span><div><strong>RIAM <b>· SUPREMACY 888</b></strong><small>GLOBAL STRATEGY · BUILD · CONQUER</small></div></div><div class="hud-campaign"><i></i><span>LIVE CAMPAIGN</span><small id="campaign-room-label">Connecting…</small></div><button type="button" class="hud-bell" aria-label="Campaign activity" data-go="Activity">♧</button><button type="button" class="hud-account" aria-label="Open account menu"><span class="hud-flag" id="hud-player-flag">♟</span><span class="hud-account-label">PLAYER</span><b>⌄</b></button><div class="hud-account-menu" hidden><div class="hud-account-heading"><strong id="hud-account-name">Player Account</strong><small id="account-user">Loading account…</small><span id="hud-account-role">PLAYER</span><p>Level <b id="hud-account-level">1</b> · XP <b id="hud-account-xp">0</b></p></div><button type="button" data-go="Account">♙ &nbsp; Profile</button><button type="button" data-go="Account">⚙ &nbsp; Settings</button><button type="button" id="logout" class="hud-logout">⇥ &nbsp; Logout</button></div>'
+  const resourceStrip=document.createElement('div');resourceStrip.className='hud-resource-strip';resourceStrip.id='hud-resource-strip'
+  const resourceIcons={money:'▤',food:'♨',wood:'▥',steel:'⬟',oil:'▮'}
+  for(const key of ['money','food','wood','steel','oil']){
+    const el=document.createElement('button');el.type='button';el.className='hud-resource';el.dataset.go='Trade & Loans'
+    el.innerHTML='<span class="hud-resource-icon">'+resourceIcons[key]+'</span><span class="hud-resource-copy"><small>'+key.toUpperCase()+'</small><strong data-resource="'+key+'">—</strong></span><i>＋</i>'
+    resourceStrip.append(el)
+  }
+  const layout=document.createElement('div');layout.className='hud-layout'
+  const drawer=document.createElement('aside');drawer.className='hud-drawer';drawer.innerHTML='<div class="hud-drawer-head"><span>♛</span><div><strong>COMMAND MENU</strong><small>RIAM SUPREMACY 888</small></div><button type="button" aria-label="Close menu">×</button></div><nav class="hud-drawer-nav"></nav><div class="hud-drawer-foot"><i></i> MULTIPLAYER CAMPAIGN</div>'
+  const main=document.createElement('main');main.className='hud-main'
+  const content=document.createElement('div');content.className='hud-pages'
+  const navItems=[
+    ['Home','⌂'],['World Map','◎'],['Military','⚔'],['Construction','♜'],['Trade & Loans','⇄'],
+    ['My Nation','⚑'],['Recruitment','♟'],['Diplomacy','♧'],['Rewards & XP','✧'],['Campaign Chat','☷'],['Activity','◷'],['Support','✉'],['Admin Panel','♛'],['Account','◉']
+  ]
+  const pages=new Map(), nav=document.createElement('nav');nav.className='hud-bottom-nav'
+  const makePage=(name,desc)=>{const page=document.createElement('section');page.className='hud-page';page.dataset.page=name;page.hidden=true;page.innerHTML='<div class="hud-page-heading"><div><small>RIAM · SUPREMACY 888</small><h1>'+name+'</h1><p>'+desc+'</p></div><span class="hud-live"><i></i> LIVE</span></div>';pages.set(name,page);content.append(page);return page}
+  for(const [name,glyph] of navItems){
+    const item=document.createElement('button');item.type='button';item.className='hud-drawer-item';item.dataset.page=name;item.innerHTML='<span>'+glyph+'</span>'+name;drawer.querySelector('nav').append(item)
+  }
+  const descriptions={'Home':'Your command overview','World Map':'Explore territories and campaign control','Military':'Army movement and war room','Construction':'Build, upgrade and recruit','Trade & Loans':'Exchange and share resources','My Nation':'National overview and economy','Recruitment':'Train and manage your forces','Diplomacy':'Alliances, peace and negotiations','Rewards & XP':'Progression, objectives and rewards','Campaign Chat':'Communicate with your campaign','Activity':'Live battle and campaign reports','Support':'Request resources from the owner','Admin Panel':'Owner controls and player administration','Account':'Your private player account'}
+  for(const [name] of navItems)makePage(name,descriptions[name])
+  for(const name of ['Home','World Map','Military','Construction','Trade & Loans','More']){
+    const b=document.createElement('button');b.type='button';b.className='hud-tab';b.dataset.tab=name
+    const glyph=navItems.find(x=>x[0]===name)?.[1]||'☰';b.innerHTML='<span>'+glyph+'</span><small>'+name+'</small>';nav.append(b)
+  }
+  const home=pages.get('Home')
+  const welcome=take('.welcome');if(welcome){welcome.classList.add('hud-legacy-welcome');welcome.querySelector('#logout')?.remove();home.append(welcome)}
+  const stats=take('.stats');if(stats){stats.classList.add('hud-legacy-stats');home.append(stats)}
   const columns=take('.columns')
-  const world=columns?.children[0], nation=columns?.children[1]
-  world?.remove(); nation?.remove()
-  add('Home',welcome); add('Home',stats)
-  const overview=document.createElement('section');overview.className='panel game-card home-overview';overview.innerHTML='<div class="home-overview-head"><div><div class="eyebrow">NATIONAL COMMAND</div><h2 id="home-nation-name">Your nation</h2><p id="home-nation-meta">Campaign overview</p></div><button type="button" class="quiet" id="home-open-nation">Open nation</button></div><div class="home-resource-strip" id="home-resource-strip"><div class="home-resource"><small>MONEY</small><strong>—</strong></div><div class="home-resource"><small>FOOD</small><strong>—</strong></div><div class="home-resource"><small>WOOD</small><strong>—</strong></div><div class="home-resource"><small>STEEL</small><strong>—</strong></div><div class="home-resource"><small>OIL</small><strong>—</strong></div></div><div class="home-metrics" id="home-metrics"><div><small>ONLINE PLAYERS</small><strong>—</strong></div><div><small>TERRITORIES HELD</small><strong>—</strong></div><div><small>ARMIES MOVING</small><strong>—</strong></div><div><small>GAME SPEED</small><strong>—</strong></div></div>';
-  add('Home',overview)
-  if(world){world.classList.add('panel','game-card','world-card');add('World Map',world)}
-  if(nation){nation.classList.add('panel','game-card');add('My Nation',nation)}
-  const build=take('#build-form'), recruit=take('#recruit-form'), trade=take('#trade-form'), actionMessage=take('#action-message')
-  card('Construction','Construction orders',build); card('Recruitment','Recruitment orders',recruit); card('Trade & Loans','Resource exchange',trade); add('Trade & Loans',actionMessage)
-  const progressPanel=take('.action-panel:has(#player-level)'); if(progressPanel){progressPanel.classList.add('game-card');add('Rewards & XP',progressPanel)}
-  const requestPanel=take('.action-panel:has(#request-form)'); if(requestPanel){requestPanel.classList.add('game-card');add('Support',requestPanel)}
-  const move=take('#move-form'), war=take('#war-form'), army=take('#army-list')?.parentElement, militaryMessage=take('#military-message')
-  card('Military','Army movement',move); card('Military','Declare war',war); card('Military','Armies on the move',army); add('Military',militaryMessage)
-  const diplomacyPanel=take('.action-panel:has(#diplomacy-form)'); if(diplomacyPanel){diplomacyPanel.classList.add('game-card');add('Diplomacy',diplomacyPanel)}
-  const transfer=take('#transfer-form'), loan=take('#loan-form'), loans=take('#loan-list')?.parentElement, socialMessage=take('#social-message')
-  card('Trade & Loans','Send resources',transfer); card('Trade & Loans','Offer a loan',loan); card('Trade & Loans','Loan records',loans); add('Trade & Loans',socialMessage)
-  const eventPanel=take('.action-panel:has(#event-list)'); if(eventPanel){eventPanel.classList.add('game-card');add('Activity',eventPanel)}
-  const chatPanel=take('.action-panel:has(#chat-messages)'); if(chatPanel){chatPanel.classList.add('game-card');add('Campaign Chat',chatPanel)}
-  const ownerPanel=take('#owner-panel'); if(ownerPanel){ownerPanel.classList.add('game-card');add('Admin Panel',ownerPanel)}
-  const preferences=take('.preferences'); if(preferences){preferences.classList.add('game-card');add('Account',preferences)}
-  add('Home',take('#app-error'))
-  const profile=document.createElement('section');profile.className='panel game-card account-summary'
-  profile.innerHTML='<div class="eyebrow">SECURE PLAYER IDENTITY</div><h2>Account details</h2><p id="account-number">Your registered game identity will appear here.</p><p class="muted">Your account is private to your verified number. Log out when using a shared device.</p>'
-  const logout=document.createElement('button');logout.type='button';logout.className='quiet account-logout';logout.textContent='Log out of this account';logout.addEventListener('click',()=>find('logout').click());profile.append(logout);add('Account',profile)
-  legacyPanels.forEach(panel=>{if(!shell.contains(panel))panel.remove()})
-  shell.append(sidebar,main);main.append(top,content);app.append(shell)
-  const setPage=name=>{for(const [key,page] of pages)page.hidden=key!==name;nav.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));top.querySelector('.account-dropdown').hidden=true;sidebar.classList.remove('open');main.scrollTop=0;history.replaceState({},'',location.pathname+'#'+encodeURIComponent(name.toLowerCase().replaceAll(' ','-').replaceAll('&','and')))}
-  nav.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)setPage(b.dataset.page)})
-  top.querySelector('.menu-toggle').addEventListener('click',()=>sidebar.classList.toggle('open'))
-  top.querySelector('.account-toggle').addEventListener('click',()=>{const d=top.querySelector('.account-dropdown');d.hidden=!d.hidden})
-  top.querySelector('.account-dropdown').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)setPage(b.dataset.go)})
-  document.addEventListener('click',e=>{if(!top.contains(e.target)&&!sidebar.contains(e.target))top.querySelector('.account-dropdown').hidden=true})
-  find('home-open-nation').addEventListener('click',()=>setPage('My Nation'))
+  const world=columns?.children[0],nation=columns?.children[1];world?.remove();nation?.remove()
+  const mapPreview=document.createElement('section');mapPreview.className='hud-home-map-card'
+  mapPreview.innerHTML='<div class="hud-card-heading"><div><small>TACTICAL OVERVIEW</small><h2>World Command Map</h2></div><button type="button" class="hud-outline" data-go="World Map">OPEN MAP ↗</button></div><div class="hud-map-preview"><div class="hud-map-art" aria-hidden="true"><svg viewBox="0 0 900 430" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#17476b"/><stop offset="1" stop-color="#061b30"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="900" height="430" rx="14" fill="url(#sea)"/><g fill="#47664e" stroke="#a9c49b" stroke-width="2" opacity=".96"><path d="M66 80 110 42 178 55 206 91 188 130 153 148 145 197 108 220 86 183 54 157Z"/><path d="M178 221 221 215 249 250 242 301 214 362 186 328 171 278Z"/><path d="M380 82 420 55 475 67 505 105 487 132 452 142 431 184 398 165 373 124Z"/><path d="M419 178 467 159 511 188 525 245 494 322 460 352 426 308 403 251Z"/><path d="M505 82 566 53 642 69 691 100 735 89 795 124 780 165 729 179 690 153 641 171 605 143 562 158 526 129Z"/><path d="M691 220 734 210 774 239 760 285 721 295 689 265Z"/><path d="M770 319 819 300 860 326 846 361 802 371 773 350Z"/></g><g stroke="#c7d7bd" stroke-width="1" opacity=".65" fill="none"><path d="M110 42 145 197M178 55 108 220M380 82 467 159M452 142 426 308M505 82 605 143M642 69 641 171M691 100 690 153"/></g><g class="hud-map-pin-layer" id="hud-home-map-pins"></g></svg></div><div class="hud-map-caption"><span>● YOUR TERRITORY</span><span>● OCCUPIED</span><span>● NEUTRAL</span></div></div>'
+  home.append(mapPreview)
+  const homeRight=document.createElement('div');homeRight.className='hud-home-side-grid'
+  const overview=document.createElement('section');overview.className='hud-card hud-campaign-overview';overview.innerHTML='<h2>Campaign Overview</h2><div class="hud-overview-stats"><div><span>♟</span><small>Online Players</small><strong id="hud-online">—</strong></div><div><span>⚑</span><small>Territories Held</small><strong id="hud-held">—</strong></div><div><span>⚔</span><small>Armies Moving</small><strong id="hud-moving">—</strong></div><div><span>◷</span><small>Game Speed</small><strong id="hud-speed">—</strong></div></div>'
+  const wars=document.createElement('section');wars.className='hud-card hud-war-card';wars.innerHTML='<h2>⚔ &nbsp;Active Wars</h2><div id="hud-wars">No active wars</div>'
+  const reward=document.createElement('section');reward.className='hud-card hud-reward-card';reward.innerHTML='<div><span>🎁</span><div><strong>Next Reward</strong><small id="hud-reward-count">Loading timer…</small></div></div><button type="button" id="hud-claim-reward">Claim Reward</button>'
+  homeRight.append(overview,wars,reward)
+  const homeBottom=document.createElement('div');homeBottom.className='hud-home-bottom'
+  const progression=take('.action-panel:has(#player-level)');if(progression){progression.classList.add('hud-card');const h=progression.querySelector('h2');if(h)h.textContent='Player Progression';homeBottom.append(progression)}
+  const quick=document.createElement('section');quick.className='hud-card hud-quick-card';quick.innerHTML='<h2>⚡ &nbsp;Quick Actions</h2><button type="button" data-go="Recruitment">♟ &nbsp; Train Units</button><button type="button" data-go="Construction">♜ &nbsp; Build Building</button><button type="button" data-go="Support">▣ &nbsp; Request Resources</button>'
+  const exchange=document.createElement('section');exchange.className='hud-card hud-exchange-card';exchange.innerHTML='<h2>⇄ &nbsp;Resource Exchange</h2><button type="button" data-go="Trade & Loans">▤ &nbsp; Sell Resources</button><button type="button" data-go="Trade & Loans">▰ &nbsp; Buy Resources</button><button type="button" data-go="Trade & Loans" class="hud-emerald">⇄ &nbsp; Exchange</button>'
+  const activity=document.createElement('section');activity.className='hud-card hud-recent-card';activity.innerHTML='<div class="hud-card-heading"><h2>Recent Activity</h2><button type="button" class="hud-text-link" data-go="Activity">View All →</button></div><div id="hud-recent-events"></div>'
+  homeBottom.append(quick,exchange,activity)
+  home.append(homeRight,homeBottom)
+  const addPanel=(page,title,node)=>{if(!node)return;const card=document.createElement('section');card.className='hud-card hud-content-card';const h=document.createElement('h2');h.textContent=title;card.append(h,node);pages.get(page).append(card);return card}
+  if(world){world.classList.add('hud-card','hud-content-card');const h=world.querySelector('h2');if(h)h.textContent='Territory Status · Live Data';pages.get('World Map').append(world)}
+  const resources=take('#resources');const militaryOverview=take('#military');const diplomacyOverview=take('#diplomacy')
+  const nationCard=document.createElement('section');nationCard.className='hud-card hud-content-card';nationCard.innerHTML='<div class="hud-card-heading"><div><small>YOUR NATION</small><h2>National Overview</h2></div><span class="hud-nation-badge" id="hud-nation-name">YOUR NATION</span></div>'
+  if(resources)nationCard.append(resources);if(militaryOverview){const h=document.createElement('h3');h.textContent='Military';nationCard.append(h,militaryOverview)}if(diplomacyOverview){const h=document.createElement('h3');h.textContent='Diplomacy';nationCard.append(h,diplomacyOverview)}
+  pages.get('My Nation').append(nationCard)
+  const build=take('#build-form'),recruit=take('#recruit-form'),trade=take('#trade-form'),actionMessage=take('#action-message')
+  addPanel('Construction','Construction & Recruitment',build)
+  if(recruit){const p=addPanel('Construction','Train Units',recruit);if(p)p.classList.add('hud-recruit-card')}
+  if(trade)addPanel('Trade & Loans','Resource Exchange',trade)
+  const transfer=take('#transfer-form'),loan=take('#loan-form'),loans=take('#loan-list')?.parentElement,social=take('#social-message')
+  addPanel('Trade & Loans','Send Resources',transfer);addPanel('Trade & Loans','Loans & Repayments',loan);if(loans)addPanel('Trade & Loans','Loan Offers & Records',loans)
+  if(social)pages.get('Trade & Loans').append(social);if(actionMessage)pages.get('Trade & Loans').append(actionMessage)
+  const requestPanel=take('.action-panel:has(#request-form)');if(requestPanel){requestPanel.classList.add('hud-card');pages.get('Support').append(requestPanel)}
+  const move=take('#move-form'),war=take('#war-form'),army=take('#army-list')?.parentElement,militaryMessage=take('#military-message')
+  addPanel('Military','Army Movement',move);addPanel('Military','Active Wars & Declaration',war);if(army)addPanel('Military','Armies on the Move',army);if(militaryMessage)pages.get('Military').append(militaryMessage)
+  const diplomacyPanel=take('.action-panel:has(#diplomacy-form)');if(diplomacyPanel){diplomacyPanel.classList.add('hud-card');pages.get('Diplomacy').append(diplomacyPanel)}
+  const eventPanel=take('.action-panel:has(#event-list)');if(eventPanel){eventPanel.classList.add('hud-card');pages.get('Activity').append(eventPanel)}
+  const chatPanel=take('.action-panel:has(#chat-messages)');if(chatPanel){chatPanel.classList.add('hud-card');pages.get('Campaign Chat').append(chatPanel)}
+  const owner=take('#owner-panel');if(owner){owner.classList.add('hud-card');pages.get('Admin Panel').append(owner)}
+  const preferences=take('.preferences');if(preferences){preferences.classList.add('hud-card');pages.get('Account').append(preferences)}
+  const appError=take('#app-error');if(appError)pages.get('Home').append(appError)
+  const accountCard=document.createElement('section');accountCard.className='hud-card hud-profile-card';accountCard.innerHTML='<small>SECURE PLAYER IDENTITY</small><h2>Account Details</h2><p id="account-number">Your registered number</p><p class="muted">This profile is private to your verified account.</p>';pages.get('Account').append(accountCard)
+  const mapList=world?.querySelector('#territory-list')
+  const mapScreen=document.createElement('section');mapScreen.className='hud-card hud-world-map-card';mapScreen.innerHTML='<div class="hud-card-heading"><div><small>GLOBAL THEATRE</small><h2>Interactive World Map</h2></div><span class="hud-nation-badge" id="hud-map-held">0 TERRITORIES</span></div><div class="hud-map-large"><svg viewBox="0 0 1000 480" role="img" aria-label="Tactical world map"><defs><linearGradient id="hud-ocean" x2="0" y2="1"><stop stop-color="#155078"/><stop offset="1" stop-color="#061b30"/></linearGradient><filter id="hud-map-glow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="1000" height="480" rx="14" fill="url(#hud-ocean)"/><g fill="#385a4b" stroke="#a8c59d" stroke-width="2"><path d="M72 105 121 51 203 48 246 89 220 145 177 169 161 229 111 247 75 188Z"/><path d="M201 259 245 247 275 289 265 355 227 425 198 365 184 310Z"/><path d="M410 93 456 61 520 76 555 118 532 151 490 159 463 211 426 186 400 135Z"/><path d="M450 197 503 176 548 207 564 280 530 365 488 400 451 344 429 269Z"/><path d="M566 91 629 60 704 72 761 108 811 96 882 136 865 184 809 198 764 164 708 188 667 151 617 168 580 136Z"/><path d="M763 245 811 233 856 266 842 316 796 330 760 289Z"/><path d="M855 363 913 342 953 371 936 411 887 423 855 396Z"/></g><g stroke="#d1dfc8" opacity=".5" fill="none"><path d="M121 51 161 229M203 48 111 247M410 93 503 176M520 76 488 400M566 91 667 151M704 72 708 188M811 96 809 198"/></g><g id="hud-map-pins"></g></svg><div class="hud-map-key"><span class="own">● YOUR NATION</span><span class="occupied">● OCCUPIED</span><span class="neutral">● NEUTRAL</span></div></div><div class="hud-map-selected" id="hud-map-selected">Select a territory to inspect it.</div>'
+  pages.get('World Map').prepend(mapScreen)
+  if(mapList)mapList.classList.add('hud-map-territory-list')
+  const mapPins=$('hud-map-pins')
+  const positions={kenya:[555,300],uganda:[552,283],tanzania:[566,320],italy:[500,151],france:[477,146],germany:[500,126],spain:[457,167],unitedkingdom:[467,105],nitedkingdom:[467,105],china:[740,190],india:[665,236],brazil:[280,330],unitedstates:[205,170],nitedstates:[205,170],australia:[850,370],mozambique:[578,342],southafrica:[552,388],sotharica:[552,388]}
+  const buildMap=()=>{if(!mapList||!mapPins)return;mapPins.innerHTML='';const rows=[...mapList.querySelectorAll('.territory')];let own=0;rows.forEach((row,i)=>{const label=row.querySelector('span')?.textContent||'Territory';const status=row.querySelector('small')?.textContent||'NEUTRAL';if(status==='YOUR NATION')own++;const key=label.toLowerCase().replaceAll(' ','');const xy=positions[key]||[80+(i*83)%830,70+(i*47)%330];const color=status==='YOUR NATION'?'#35df8a':status==='OCCUPIED'?'#ed5555':'#c3d1df';const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('transform','translate('+xy[0]+' '+xy[1]+')');g.setAttribute('class','hud-country-pin');g.dataset.country=label;g.innerHTML='<circle r="10" fill="'+color+'" stroke="#f6f1dc" stroke-width="2" filter="url(#hud-map-glow)"/><circle r="19" fill="'+color+'" opacity=".14"/>';g.addEventListener('click',()=>selectCountry(label,status));mapPins.append(g)});$('hud-map-held').textContent=own+' TERRITORIES';$('hud-home-map-pins').innerHTML=mapPins.innerHTML}
+  const selectCountry=(name,status)=>{$('hud-map-selected').textContent=name+' · '+status;const n=pages.get('Military').querySelector('#move-destination');if(n){const option=[...n.options].find(o=>title(o.value)===name);if(option)n.value=option.value}const warSelect=$('war-player');if(warSelect){const opt=[...warSelect.options].find(o=>o.textContent.toLowerCase().includes(name.toLowerCase()));if(opt)warSelect.value=opt.value}}
+  if(mapList){new MutationObserver(buildMap).observe(mapList,{childList:true,subtree:true,characterData:true});buildMap()}
+  $('hud-claim-reward').addEventListener('click',()=>$('claim-reward')?.click())
+  const moreOverlay=document.createElement('div');moreOverlay.className='hud-drawer-scrim';moreOverlay.hidden=true
+  const setPage=name=>{if(!pages.has(name))name='Home';for(const [key,page] of pages)page.hidden=key!==name;nav.querySelectorAll('.hud-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));drawer.querySelectorAll('.hud-drawer-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));drawer.classList.remove('open');moreOverlay.hidden=true;main.scrollTop=0;history.replaceState({},'',location.pathname+'#'+encodeURIComponent(name.toLowerCase().replaceAll(' ','-').replaceAll('&','and')))}
+  const openDrawer=()=>{drawer.classList.add('open');moreOverlay.hidden=false}
+  drawer.querySelector('.hud-drawer-head button').addEventListener('click',()=>{drawer.classList.remove('open');moreOverlay.hidden=true})
+  moreOverlay.addEventListener('click',()=>{drawer.classList.remove('open');moreOverlay.hidden=true})
+  drawer.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)setPage(b.dataset.page)})
+  nav.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab==='More')openDrawer();else setPage(b.dataset.tab)})
+  top.querySelector('.hud-account').addEventListener('click',()=>{const m=top.querySelector('.hud-account-menu');m.hidden=!m.hidden})
+  top.querySelector('.hud-account-menu').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)setPage(b.dataset.go)})
+  top.querySelector('.hud-bell').addEventListener('click',()=>setPage('Activity'))
+  document.addEventListener('click',e=>{if(!top.contains(e.target))top.querySelector('.hud-account-menu').hidden=true;const go=e.target.closest('[data-go]');if(go){e.preventDefault();setPage(go.dataset.go)}})
+  const updateResources=data=>{const res=data?.game?.player?.res||{};for(const k of Object.keys(resourceIcons)){const target=resourceStrip.querySelector('[data-resource="'+k+'"]');if(target)target.textContent=data?.isOwner?'∞':new Intl.NumberFormat().format(Number(res[k]||0))}}
+  const updateHome=data=>{const game=data?.game||{};const player=game.player||{};const mine=(game.territories||[]).filter(t=>t.owner===data.user);const level=data.isOwner?'∞':(player.level||1);$('hud-online').textContent=(game.onlinePlayers||0)+' / '+(game.players||0);$('hud-held').textContent=mine.length;$('hud-moving').textContent=(game.armies||[]).length;$('hud-speed').textContent=(game.speed||'—')+' h/min';$('hud-nation-name').textContent=title(mine[0]?.key||player.capital||'Your nation');$('hud-account-level').textContent=level;$('hud-account-xp').textContent=data.isOwner?'∞':new Intl.NumberFormat().format(player.xp||0);$('hud-account-name').textContent=data.isOwner?'Admin Account':'Player Account';$('hud-account-role').textContent=data.isOwner?'♛ GAME OWNER':'PLAYER';$('hud-account-role').className=data.isOwner?'owner':'player';$('hud-player-flag').textContent=iso(mine[0]?.key||player.capital)?'⚑':'♟';$('hud-wars').textContent=(game.wars||[]).length?((game.wars||[]).length+' active campaign wars'):'No active wars';$('hud-reward-count').textContent=$('reward-countdown')?.textContent||'Reward timer';const events=$('event-list');$('hud-recent-events').innerHTML=events?[...events.querySelectorAll('.event-item')].slice(0,3).map(e=>e.outerHTML).join(''):'No recent activity';updateResources(data);buildMap()}
   window.riamNavigate=setPage
-  window.riamSetDashboard=data=>{const game=data?.game||{};const player=game.player||{};const mine=(game.territories||[]).filter(t=>t.owner===data.user);const nation=player.capital||mine[0]?.key||'Unassigned';find('home-nation-name').textContent=String(nation).replace(/([a-z])([A-Z])/g,'$1 $2').replaceAll('_',' ').replace(/\\b\\w/g,x=>x.toUpperCase());find('home-nation-meta').textContent=(data.isOwner?'GAME OWNER':'PLAYER')+' · Level '+(data.isOwner?'∞':(player.level||1))+' · '+mine.length+' territories';const res=player.res||{};find('home-resource-strip').innerHTML=['money','food','wood','steel','oil'].map(k=>'<div class="home-resource"><small>'+k.toUpperCase()+'</small><strong>'+(data.isOwner?'∞':new Intl.NumberFormat().format(Number(res[k]||0)))+'</strong></div>').join('');find('home-metrics').innerHTML=[['ONLINE PLAYERS',(game.onlinePlayers||0)+' / '+(game.players||0)],['TERRITORIES HELD',mine.length],['ARMIES MOVING',(game.armies||[]).length],['GAME SPEED',(game.speed||'—')+' h/min']].map(x=>'<div><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join('')}
-  window.riamSetAccount=(user,isOwner,room)=>{const u=user||'Player';find('account-user').textContent=u;find('account-number').textContent='Registered game identity: '+u;find('campaign-room-label').textContent=room||'Shared campaign';top.querySelector('.account-role').textContent=isOwner?'GAME OWNER · ADMIN':'PLAYER ACCOUNT';top.querySelector('.account-avatar').textContent=isOwner?'♛':'♟';nav.querySelector('[data-page="Admin Panel"]').hidden=!isOwner;const p=find('owner-panel');if(p)p.hidden=!isOwner}
-  const hash=decodeURIComponent(location.hash.slice(1));const initial=pageDefs.find(([n])=>n.toLowerCase().replaceAll(' ','-').replaceAll('&','and')===hash)?.[0]||'Home';setPage(initial)
+  window.riamSetDashboard=data=>{updateHome(data)}
+  window.riamSetAccount=(user,isOwner,room)=>{$('account-user').textContent=user||'Player';$('account-number').textContent='Registered game identity: '+(user||'Player');$('campaign-room-label').textContent=room||'Shared campaign';$('hud-account-role').textContent=isOwner?'♛ GAME OWNER':'PLAYER';$('hud-account-name').textContent=isOwner?'Admin Account':'Player Account';$('hud-account-level').textContent=isOwner?'∞':'1';$('hud-account-xp').textContent=isOwner?'∞':'0';const admin=drawer.querySelector('[data-page="Admin Panel"]');if(admin)admin.hidden=!isOwner}
+  const hash=decodeURIComponent(location.hash.slice(1));const initial=navItems.find(([name])=>name.toLowerCase().replaceAll(' ','-').replaceAll('&','and')===hash)?.[0]||'Home'
+  main.append(content);layout.append(drawer,main);shell.append(top,resourceStrip,layout,nav,moreOverlay);app.append(shell)
+  setPage(initial)
 })()
