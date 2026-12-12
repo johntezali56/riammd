@@ -243,7 +243,7 @@ function pendingInstallKey(chatId, sessionNumber) {
 }
 
 bot({
-  command: ['plugin'],
+  command: ['plugin', 'install'],
   description: 'Install a plugin from URL or manage plugins (list)',
   category: 'owner',
 }, async (sock, chatId, message, args, query, ctx) => {
