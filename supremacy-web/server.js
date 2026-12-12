@@ -122,6 +122,7 @@ app.get('/api/me', requireSession, async (req, res) => {
       xp: Math.max(0, Number(storedPlayer.xp || 0)),
       nextLevelXp: Math.max(250, Number(storedPlayer.level || 1) * 250),
       inventory: storedPlayer.inventory || {},
+      objectives: (playerProgress(storedPlayer), storedPlayer.objectives),
       rewardAvailableAt: Number(storedPlayer.lastRewardAt || 0) + REWARD_INTERVAL_MS,
       res: Object.fromEntries(RESOURCES.map(resource => [resource, Number(storedPlayer.res?.[resource] || 0)]))
     } : null
@@ -241,6 +242,7 @@ app.post('/api/actions/build', requireSession, async (req, res) => {
       if (missing.length) return actionError(res, 400, 'Insufficient resources: ' + missing.map(([r,v]) => `${r} (${Math.floor(player.res?.[r] || 0)}/${v})`).join(', '))
       if (!req.sup.isOwner) for (const [r,v] of Object.entries(cost)) player.res[r] -= v
       addXp(player, 20)
+      trackObjective(player, 'build', 1)
       const finishAt = Date.now() + gameDuration(Number(state.speed || 6), rule.hours * level)
       territory.build = { type, level, finishAt }
       const conflict = await saveActionState(req.sup.room, doc, state, res)
@@ -272,6 +274,7 @@ app.post('/api/actions/recruit', requireSession, async (req, res) => {
       if (missing.length) return actionError(res, 400, 'Insufficient resources: ' + missing.map(([r,v]) => `${r} (${Math.floor(player.res?.[r] || 0)}/${v})`).join(', '))
       if (!req.sup.isOwner) for (const [r,v] of Object.entries(cost)) player.res[r] -= v
       addXp(player, 10)
+      trackObjective(player, 'train', amount)
       const bonusLevel = rule.req ? Number(territory.buildings[rule.req[0]] || 0) : Number(territory.buildings.barracks || 0)
       const factor = Math.max(0.4, 1 - 0.15 * bonusLevel)
       const hours = Math.ceil(amount / BATCH) * rule.train * factor
@@ -302,6 +305,7 @@ app.post('/api/actions/trade', requireSession, async (req, res) => {
       if (!req.sup.isOwner) player.res[from] -= amount
       player.res[to] = Math.min(50000, Number(player.res[to] || 0) + gained)
       addXp(player, 5)
+      trackObjective(player, 'trade', amount)
       const conflict = await saveActionState(req.sup.room, doc, state, res)
       if (conflict) return
       res.json({ ok: true, message: `Exchanged ${amount} ${from} for ${gained} ${to} (10% fee).`, resources: player.res })
@@ -318,6 +322,27 @@ function playerProgress(player) {
   player.xp = Math.max(0, Number(player.xp || 0))
   player.res ||= {}
   player.inventory ||= {}
+  player.stats ||= { buildings: 0, units: 0, traded: 0 }
+  const day = new Date().toISOString().slice(0, 10)
+  if (!player.objectives || player.objectives.day !== day) {
+    player.objectives = { day, tasks: [
+      { id: 'train', title: 'Train 10 units', target: 10, progress: 0, reward: { money: 250, xp: 80 }, claimed: false },
+      { id: 'build', title: 'Start 1 construction', target: 1, progress: 0, reward: { steel: 50, xp: 100 }, claimed: false },
+      { id: 'trade', title: 'Trade 100 resources', target: 100, progress: 0, reward: { money: 300, xp: 60 }, claimed: false }
+    ] }
+  }
+  for (const task of player.objectives.tasks) {
+    if (task.id === 'train') task.progress = Math.max(task.progress || 0, Math.min(task.target, player.stats.units || 0))
+    if (task.id === 'build') task.progress = Math.max(task.progress || 0, Math.min(task.target, player.stats.buildings || 0))
+    if (task.id === 'trade') task.progress = Math.max(task.progress || 0, Math.min(task.target, player.stats.traded || 0))
+  }
+}
+function trackObjective(player, type, amount) {
+  playerProgress(player)
+  if (type === 'train') player.stats.units += amount
+  if (type === 'build') player.stats.buildings += amount
+  if (type === 'trade') player.stats.traded += amount
+  playerProgress(player)
 }
 function addXp(player, amount) {
   playerProgress(player)
@@ -586,6 +611,31 @@ app.post('/api/chat', requireSession, async (req, res) => {
       res.json({ ok: true })
     })
   } catch (error) { console.error('[sup-web] chat:', error); if (!res.headersSent) actionError(res, 500, 'Could not send message.') }
+})
+
+
+app.post('/api/actions/objective/claim', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const player = doc.state.players?.[req.sup.user]
+      if (!player) return actionError(res, 403, 'Choose a country first.')
+      playerProgress(player)
+      const task = player.objectives.tasks.find(x => x.id === String(req.body?.objectiveId || ''))
+      if (!task) return actionError(res, 404, 'Objective not found.')
+      if (task.claimed) return actionError(res, 409, 'Objective reward already claimed.')
+      if (task.progress < task.target) return actionError(res, 400, 'Objective is not complete yet.')
+      task.claimed = true
+      for (const [resource, amount] of Object.entries(task.reward)) {
+        if (resource === 'xp') addXp(player, amount)
+        else player.res[resource] = Number(player.res[resource] || 0) + amount
+      }
+      const conflict = await saveActionState(req.sup.room, doc, doc.state, res)
+      if (conflict) return
+      res.json({ ok: true, message: 'Objective reward claimed.', reward: task.reward })
+    })
+  } catch (error) { console.error('[sup-web] objective claim:', error); if (!res.headersSent) actionError(res, 500, 'Could not claim objective.') }
 })
 
 app.get('/api/preferences', requireSession, async (req, res) => {
