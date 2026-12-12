@@ -12,3 +12,5 @@
 .unit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.unit-grid label{margin:8px 0 2px;font-size:11px}.unit-grid input{padding:8px;margin-top:4px}.action-form select:disabled{opacity:.5}
 
 .event-list{display:grid;gap:7px;max-height:340px;overflow:auto}.event-item{padding:10px 12px;background:#0d1726;border:1px solid #26364a;border-radius:8px}.event-item small{font-size:10px;color:var(--muted)}.event-item p{margin:4px 0 0;color:var(--text);font-size:13px;white-space:pre-line}
+
+.inventory-heading{font-size:12px;font-weight:700;color:#c5d0df;margin-top:8px}.inventory-list{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}.inventory-item{font-size:11px;background:#1a2a3e;border:1px solid #354c66;border-radius:20px;padding:6px 10px;color:#dce7f5}
