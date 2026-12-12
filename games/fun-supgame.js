@@ -504,6 +504,17 @@ function migrateLegacySave() {
 }
 migrateLegacySave()
 
+const gameActionLocks = new Map()
+async function withGameActionLock(room, task) {
+  const prior = gameActionLocks.get(room) || Promise.resolve()
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  const tail = prior.then(() => gate)
+  gameActionLocks.set(room, tail)
+  await prior
+  try { return await task() } finally { release(); if (gameActionLocks.get(room) === tail) gameActionLocks.delete(room) }
+}
+
 const timers = new Map()
 let restored = false
 
@@ -1194,21 +1205,23 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   }
 
   if (sub === 'choose') {
-    if (isGameOwner && norm(arg) !== 'kenya') return reply('👑 The Game Owner account is reserved for Kenya.')
-    if (hasEmpire) return reply(`❌ You already have a country. Use ${p}sup status to view it.`)
+    return withGameActionLock(chat, async () => {
+      if (isGameOwner && norm(arg) !== 'kenya') return reply('👑 The Game Owner account is reserved for Kenya.')
+      if (owned(game, jid).length) return reply(`❌ You already have a country. Use ${p}sup status to view it.`)
     const { country, matches } = findCountry(arg)
     if (!country) return reply(matches?.length ? `❓ Did you mean: ${matches.slice(0, 8).join(', ')}?` : `❌ Country not found. Use ${p}sup countries.`)
     const t = getTerritory(game, country.key)
-    if (t.owner) return reply(`❌ *${country.name}* is already occupied by ${tag(t.owner)}.`, [t.owner])
+      if (t.owner) return reply(`❌ *${country.name}* is already occupied by ${tag(t.owner)}.`, [t.owner])
 
-    t.owner = jid
-    t.troops = { ...START_TROOPS }
-    t.buildings = { ...START_BUILDINGS }
-    t.queue = []
-    t.build = null
-    game.players[jid] = { capital: country.key, res: { ...START_RES }, last: Date.now(), ci: Object.keys(game.players).length, level: 1, xp: 0, inventory: {} }
-    saveDB()
-    return reply(`🎖️ ${tag(jid)} now leads *${country.name}*!\nStarting troops: ${fmtUnits(START_TROOPS)}\nBuildings: Barracks level 1\nResources: ${fmtRes(START_RES)}\n\nUse ${p}sup status for a summary.`, [jid])
+      t.owner = jid
+      t.troops = { ...START_TROOPS }
+      t.buildings = { ...START_BUILDINGS }
+      t.queue = []
+      t.build = null
+      game.players[jid] = { capital: country.key, res: { ...START_RES }, last: Date.now(), ci: Object.keys(game.players).length, level: 1, xp: 0, inventory: {} }
+      await saveDB()
+      return reply(`🎖️ ${tag(jid)} now leads *${country.name}*!\nStarting troops: ${fmtUnits(START_TROOPS)}\nBuildings: Barracks level 1\nResources: ${fmtRes(START_RES)}\n\nUse ${p}sup status for a summary.`, [jid])
+    })
   }
 
   if (sub === 'country-status') {
@@ -1351,6 +1364,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
         ['In training', training],
         ['Armies on the move', mine.length],
         ['Wars · Alliances', `${wars} · ${allies}`],
+        ['Player level · XP', `${player.level || 1} · ${player.xp || 0} XP`],
         ['Game speed', `${game.speed} h/min`]
       ]
     }, [jid])
