@@ -144,7 +144,7 @@ function toBoldFont(value) {
 function formatCategoryTitle(category) {
     return category
         .replace(/[_-]+/g, ' ')
-        .replace(/\\b\\w/g, character => character.toUpperCase());
+        .replace(/\b\w/g, character => character.toUpperCase());
 }
 
 function buildFullMenu(message) {
@@ -154,7 +154,7 @@ function buildFullMenu(message) {
     for (const [category, commands] of groups) {
         sections.push(
             [
-                '╭─❏ 「 ' + formatCategoryTitle(category) + '」',
+                '╭─❏ 「 ' + toBoldFont(formatCategoryTitle(category)) + '」',
                 ...commands.map(command => '│ ◆ ' + toBoldFont(command)),
                 '╰───────────────',
             ].join('\n')
