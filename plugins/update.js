@@ -40,6 +40,8 @@ bot({
 
     const latestCommit = commitResponse.data?.sha;
     const remoteVersion = packageResponse.data?.version || 'unknown';
+    let installedVersion = 'unknown';
+    try { installedVersion = require('../package.json').version || 'unknown'; } catch (_) {}
     if (!latestCommit) throw new Error('GitHub did not return the latest commit SHA.');
 
     let installedCommit = null;
