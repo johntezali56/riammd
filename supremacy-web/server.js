@@ -156,7 +156,7 @@ app.post('/api/auth/send-code', async (req,res) => {
 app.get('/api/auth/code-status', async (req,res) => {
  try {
   const phone=cleanPhone(req.query?.phone)
-  if(!/^\\d{10,15}$/.test(phone)) return actionError(res,400,'Enter a valid WhatsApp number.')
+  if(!/^\d{10,15}$/.test(phone)) return actionError(res,400,'Enter a valid WhatsApp number.')
   const challenge=await PhoneVerification.findOne({phone}).sort({createdAt:-1}).lean()
   if(!challenge) return actionError(res,404,'No verification request found.')
   res.json({ok:true,status:challenge.deliveryStatus||'pending',attempts:Number(challenge.attempts||0),expired:challenge.expiresAt<=new Date()})
