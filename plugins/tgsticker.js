@@ -1,7 +1,6 @@
 // Migrated from commands/stickertelegram.js
 
 const fetch = require('node-fetch');
-const { writeExifImg } = require('../lib/exif');
 const delay = time => new Promise(res => setTimeout(res, time));
 const fs = require('fs');
 const path = require('path');
