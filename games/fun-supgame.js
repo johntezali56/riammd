@@ -26,26 +26,26 @@ const BATCH = 5
 const MAX_LEVEL = 3
 
 const UNITS = {
-  infantry: { name: 'Fanteria', branch: 'land', att: 2, dif: 3, vel: 4, train: 2, req: null, cost: { money: 10, food: 5 } },
-  cavalry: { name: 'Cavalleria', branch: 'land', att: 4, dif: 2, vel: 12, train: 4, req: ['barracks', 1], cost: { money: 25, food: 10 } },
-  armored_car: { name: 'Autoblindo', branch: 'land', att: 5, dif: 5, vel: 20, train: 6, req: ['workshop', 1], cost: { money: 40, steel: 15, oil: 5 } },
-  artillery: { name: 'Artiglieria', branch: 'land', att: 10, dif: 3, vel: 3, train: 8, req: ['workshop', 1], cost: { money: 60, steel: 30 } },
-  tank: { name: 'Carro armato', branch: 'land', att: 12, dif: 10, vel: 8, train: 12, req: ['workshop', 2], cost: { money: 100, steel: 50, oil: 20 } },
-  fighter: { name: 'Caccia', branch: 'air', att: 8, dif: 8, vel: 90, train: 10, req: ['airport', 1], cost: { money: 90, steel: 30, oil: 30 } },
-  bomber: { name: 'Bombardiere', branch: 'air', att: 20, dif: 4, vel: 70, train: 14, req: ['airport', 2], cost: { money: 150, steel: 60, oil: 40 } },
-  submarine: { name: 'Sottomarino', branch: 'sea', att: 16, dif: 5, vel: 35, train: 14, req: ['shipyard', 1], cost: { money: 140, steel: 60, oil: 40 } },
-  destroyer: { name: 'Cacciatorpediniere', branch: 'sea', att: 9, dif: 7, vel: 55, train: 12, req: ['shipyard', 1], cost: { money: 120, steel: 50, oil: 30 } },
-  cruiser: { name: 'Incrociatore', branch: 'sea', att: 14, dif: 12, vel: 45, train: 18, req: ['shipyard', 2], cost: { money: 200, steel: 90, oil: 50 } },
+  infantry: { name: 'Infantry', branch: 'land', att: 2, dif: 3, vel: 4, train: 2, req: null, cost: { money: 10, food: 5 } },
+  cavalry: { name: 'Cavalry', branch: 'land', att: 4, dif: 2, vel: 12, train: 4, req: ['barracks', 1], cost: { money: 25, food: 10 } },
+  armored_car: { name: 'Armored car', branch: 'land', att: 5, dif: 5, vel: 20, train: 6, req: ['workshop', 1], cost: { money: 40, steel: 15, oil: 5 } },
+  artillery: { name: 'Artillery', branch: 'land', att: 10, dif: 3, vel: 3, train: 8, req: ['workshop', 1], cost: { money: 60, steel: 30 } },
+  tank: { name: 'Tank', branch: 'land', att: 12, dif: 10, vel: 8, train: 12, req: ['workshop', 2], cost: { money: 100, steel: 50, oil: 20 } },
+  fighter: { name: 'Fighter', branch: 'air', att: 8, dif: 8, vel: 90, train: 10, req: ['airport', 1], cost: { money: 90, steel: 30, oil: 30 } },
+  bomber: { name: 'Bomber', branch: 'air', att: 20, dif: 4, vel: 70, train: 14, req: ['airport', 2], cost: { money: 150, steel: 60, oil: 40 } },
+  submarine: { name: 'Submarine', branch: 'sea', att: 16, dif: 5, vel: 35, train: 14, req: ['shipyard', 1], cost: { money: 140, steel: 60, oil: 40 } },
+  destroyer: { name: 'Destroyer', branch: 'sea', att: 9, dif: 7, vel: 55, train: 12, req: ['shipyard', 1], cost: { money: 120, steel: 50, oil: 30 } },
+  cruiser: { name: 'Cruiser', branch: 'sea', att: 14, dif: 12, vel: 45, train: 18, req: ['shipyard', 2], cost: { money: 200, steel: 90, oil: 50 } },
   battleship: { name: 'Cnowzzata', branch: 'sea', att: 30, dif: 25, vel: 30, train: 26, req: ['shipyard', 3], cost: { money: 400, steel: 180, oil: 90 } }
 }
 
 const BUILDINGS = {
-  barracks: { name: 'Caserma', hours: 6, cost: { money: 80, wood: 60 }, info: 'unlocks la cavalry, training -15% per level' },
-  workshop: { name: 'Officina', hours: 10, cost: { money: 150, wood: 80, steel: 60 }, info: 'unlocks armored_car, artillery (lvl. 1) e carri armati (lvl. 2)' },
-  airport: { name: 'Aeroporto', hours: 14, cost: { money: 300, steel: 150, oil: 80 }, info: 'unlocks fighter (lvl. 1) e bombardieri (lvl. 2)' },
-  shipyard: { name: 'Cantiere navale', hours: 14, cost: { money: 300, wood: 150, steel: 120 }, info: 'solo paesi con il sea: sottomarini e destroyer (lvl. 1), incrociatori (2), cnowzzate (3)' },
-  industry: { name: 'Industria', hours: 8, cost: { money: 200, wood: 100, steel: 50 }, info: '+25% produzione per level' },
-  fortress: { name: 'Fortezza', hours: 12, cost: { money: 250, steel: 120 }, info: '+20% difesa per level' }
+  barracks: { name: 'Barracks', hours: 6, cost: { money: 80, wood: 60 }, info: 'unlocks la cavalry, training -15% per level' },
+  workshop: { name: 'Workshop', hours: 10, cost: { money: 150, wood: 80, steel: 60 }, info: 'unlocks armored_car, artillery (lvl. 1) e carri armati (lvl. 2)' },
+  airport: { name: 'Airport', hours: 14, cost: { money: 300, steel: 150, oil: 80 }, info: 'unlocks fighter (lvl. 1) e bombardieri (lvl. 2)' },
+  shipyard: { name: 'Shipyard', hours: 14, cost: { money: 300, wood: 150, steel: 120 }, info: 'solo paesi con il sea: sottomarini e destroyer (lvl. 1), incrociatori (2), cnowzzate (3)' },
+  industry: { name: 'Industry', hours: 8, cost: { money: 200, wood: 100, steel: 50 }, info: '+25% produzione per level' },
+  fortress: { name: 'Fortress', hours: 12, cost: { money: 250, steel: 120 }, info: '+20% difesa per level' }
 }
 
 const LANDLOCKED = new Set([
@@ -149,7 +149,7 @@ const saveDB = () => {
 
 function getGame(chat) {
   if (!db.games[chat]) {
-    db.games[chat] = { speed: DEFAULT_SPEED, players: {}, territorieses: {}, armies: [], nextArmy: 1, alliances: [], wars: [], proposals: [] }
+    db.games[chat] = { speed: DEFAULT_SPEED, players: {}, territories: {}, armies: [], nextArmy: 1, alliances: [], wars: [], proposals: [] }
   }
   const g = db.games[chat]
   g.wars ||= []
@@ -160,15 +160,15 @@ function getGame(chat) {
 }
 
 function getTerritory(game, key) {
-  let t = game.territorieses[key]
-  if (!t) t = game.territorieses[key] = { owner: null, troops: { infantry: 10 + (hashString(key) % 21) } }
+  let t = game.territories[key]
+  if (!t) t = game.territories[key] = { owner: null, troops: { infantry: 10 + (hashString(key) % 21) } }
   t.buildings ||= {}
   t.queue ||= []
   if (t.build === undefined) t.build = null
   return t
 }
 
-const owned = (game, jid) => Object.keys(game.territorieses).filter((k) => game.territorieses[k].owner === jid)
+const owned = (game, jid) => Object.keys(game.territories).filter((k) => game.territories[k].owner === jid)
 const tag = (jid) => `@${String(jid).split('@')[0]}`
 const pairHas = (list, a, b) => list.some((p) => p.includes(a) && p.includes(b))
 const allied = (game, a, b) => pairHas(game.alliances, a, b)
@@ -189,7 +189,7 @@ function removeUnits(target, units) {
 const totalUnits = (units) => Object.values(units).reduce((a, b) => a + b, 0)
 const fmtUnits = (units) => Object.entries(units).map(([u, n]) => `${n} ${UNITS[u]?.name || u}`).join(', ') || 'no troops'
 const power = (units, field) => Object.entries(units).reduce((sum, [u, n]) => sum + n * (UNITS[u]?.[field] || 0), 0)
-const fmtRes = (obj) => Object.entries(obj).map(([r, v]) => `${RES_EMOJI[r] || ''}${v} ${r}`).join(' · ')
+const RESOURCE_NAMES = { money: 'Money', food: 'Food', wood: 'Wood', steel: 'Steel', oil: 'Oil' }\nconst fmtRes = (obj) => Object.entries(obj).map(([r, v]) => `${RES_EMOJI[r] || ''}${v} ${RESOURCE_NAMES[r] || r}`).join(' · ')
 const gameMs = (game, hours) => (hours / game.speed) * 60000
 
 function formatMs(ms) {
@@ -198,7 +198,7 @@ function formatMs(ms) {
   const d = Math.floor(totalMin / 1440)
   const h = Math.floor((totalMin % 1440) / 60)
   const m = totalMin % 60
-  return [d ? `${d}g` : '', h ? `${h}h` : '', m ? `${m}m` : ''].filter(Boolean).join(' ')
+  return [d ? `${d}d` : '', h ? `${h}h` : '', m ? `${m}m` : ''].filter(Boolean).join(' ')
 }
 
 function accrue(game, jid) {
@@ -329,7 +329,7 @@ function resolveArmy(game, army) {
     let extra = ''
     if (defender) {
       const left = owned(game, defender)
-      if (!left.length) extra = `\n💀 ${tag(defender)} has lost all territorieses and has been eliminated.`
+      if (!left.length) extra = `\n💀 ${tag(defender)} has lost all territories and has been eliminated.`
       else if (game.players[defender].capital === army.to) game.players[defender].capital = left[0]
     }
     return {
@@ -345,12 +345,111 @@ function resolveArmy(game, army) {
   }
 }
 
+
+const LEGACY_COUNTRY_KEYS = {
+  "regnounito": "unitedkingdom",
+  "irlanda": "ireland",
+  "francia": "france",
+  "spagna": "spain",
+  "portogallo": "portugal",
+  "italia": "italy",
+  "germania": "germany",
+  "belgio": "belgium",
+  "paesibassi": "netherlands",
+  "lussemburgo": "luxembourg",
+  "svizzera": "switzerland",
+  "ungheria": "hungary",
+  "cechia": "czechia",
+  "slovacchia": "slovakia",
+  "polonia": "poland",
+  "danimarca": "denmark",
+  "svezia": "sweden",
+  "finlandia": "finland",
+  "bielorussia": "belarus",
+  "ucraina": "ukraine",
+  "moldavia": "moldova",
+  "croazia": "croatia",
+  "bosnia": "bosniaandherzegovina",
+  "macedoniadelnord": "northmacedonia",
+  "grecia": "greece",
+  "turchia": "turkey",
+  "arabiasaudita": "saudiarabia",
+  "siria": "syria",
+  "israele": "israel",
+  "egitto": "egypt",
+  "emiratiarabi": "unitedarabemirates",
+  "cina": "china",
+  "giappone": "japan",
+  "coreadelsud": "southkorea",
+  "coreadelnord": "northkorea",
+  "kazakistan": "kazakhstan",
+  "thailandia": "thailand",
+  "filippine": "philippines",
+  "malesia": "malaysia",
+  "birmania": "myanmar",
+  "marocco": "morocco",
+  "libia": "libya",
+  "etiopia": "ethiopia",
+  "costadavorio": "ivorycoast",
+  "sudafrica": "southafrica",
+  "mozambico": "mozambique",
+  "camerun": "cameroon",
+  "statiuniti": "unitedstates",
+  "messico": "mexico",
+  "brasile": "brazil",
+  "cile": "chile",
+  "peru": "peru",
+  "nuovazelanda": "newzealand"
+}
+const LEGACY_UNIT_KEYS = { fanteria: 'infantry', cavalleria: 'cavalry', autoblindo: 'armored_car', artiglieria: 'artillery', carroarmato: 'tank', caccia: 'fighter', bombardiere: 'bomber', sottomarino: 'submarine', cacciatorpediniere: 'destroyer', incrociatore: 'cruiser', corazzata: 'battleship' }
+const LEGACY_BUILDING_KEYS = { caserma: 'barracks', officina: 'workshop', aeroporto: 'airport', cantiere: 'shipyard', industria: 'industry', fortezza: 'fortress' }
+const LEGACY_RESOURCE_KEYS = { denaro: 'money', cibo: 'food', legno: 'wood', acciaio: 'steel', petrolio: 'oil' }
+function remapKeys(source, mapping) {
+  const result = {}
+  for (const [key, value] of Object.entries(source || {})) result[mapping[key] || key] = value
+  return result
+}
+function migrateLegacySave() {
+  let changed = false
+  for (const game of Object.values(db.games || {})) {
+    const territories = {}
+    for (const [oldKey, territory] of Object.entries(game.territories || {})) {
+      const key = LEGACY_COUNTRY_KEYS[oldKey] || oldKey
+      if (key !== oldKey) changed = true
+      const oldTroops = JSON.stringify(territory.troops || {})
+      const oldBuildings = JSON.stringify(territory.buildings || {})
+      territory.troops = remapKeys(territory.troops, LEGACY_UNIT_KEYS)
+      territory.buildings = remapKeys(territory.buildings, LEGACY_BUILDING_KEYS)
+      if (oldTroops !== JSON.stringify(territory.troops) || oldBuildings !== JSON.stringify(territory.buildings)) changed = true
+      for (const item of territory.queue || []) if (LEGACY_UNIT_KEYS[item.unit]) { item.unit = LEGACY_UNIT_KEYS[item.unit]; changed = true }
+      if (territory.build && LEGACY_BUILDING_KEYS[territory.build.type]) { territory.build.type = LEGACY_BUILDING_KEYS[territory.build.type]; changed = true }
+      territories[key] = territory
+    }
+    game.territories = territories
+    for (const player of Object.values(game.players || {})) {
+      const oldResources = JSON.stringify(player.res || {})
+      player.res = remapKeys(player.res, LEGACY_RESOURCE_KEYS)
+      if (oldResources !== JSON.stringify(player.res)) changed = true
+      if (LEGACY_COUNTRY_KEYS[player.capital]) { player.capital = LEGACY_COUNTRY_KEYS[player.capital]; changed = true }
+    }
+    for (const army of game.armies || []) {
+      if (LEGACY_COUNTRY_KEYS[army.from]) { army.from = LEGACY_COUNTRY_KEYS[army.from]; changed = true }
+      if (LEGACY_COUNTRY_KEYS[army.to]) { army.to = LEGACY_COUNTRY_KEYS[army.to]; changed = true }
+      const oldUnits = JSON.stringify(army.units || {})
+      army.units = remapKeys(army.units, LEGACY_UNIT_KEYS)
+      if (oldUnits !== JSON.stringify(army.units)) changed = true
+    }
+  }
+  if (changed) saveDB()
+}
+migrateLegacySave()
+
 const timers = new Map()
 let restored = false
 
 function dueEvents(game, now) {
   const events = []
-  for (const [key, t0] of Object.entries(game.territorieses)) {
+  for (const [key, t0] of Object.entries(game.territories)) {
     const t = getTerritory(game, key)
     if (t.build && t.build.finishAt <= now) events.push({ at: t.build.finishAt, type: 'build', key })
     for (const q of t.queue) if (q.finishAt <= now) events.push({ at: q.finishAt, type: 'train', key, q })
@@ -403,7 +502,7 @@ function rearm(conn, chat) {
   const game = db.games[chat]
   if (!game) return
   const times = game.armies.map((a) => a.arriveAt)
-  for (const t of Object.values(game.territorieses)) {
+  for (const t of Object.values(game.territories)) {
     if (t.build) times.push(t.build.finishAt)
     for (const q of t.queue || []) times.push(q.finishAt)
   }
@@ -804,7 +903,7 @@ async function buildMapImage(conn, game) {
   const footH = 56 + legendRows * 34
   const cv = new Canvas(MAP_W, HEAD_H + MAP_H + footH, hexRgb('#0b1520'))
 
-  const taken = COUNTRIES.filter((c) => game.territorieses[norm(c[0])]?.owner).length
+  const taken = COUNTRIES.filter((c) => game.territories[norm(c[0])]?.owner).length
   cv.rect(0, 0, MAP_W, HEAD_H, hexRgb('#121821'))
   cv.text('SUPREMACY 888 - MAPPA', 28, 20, 3, [255, 255, 255])
   const right = `${taken}/${COUNTRIES.length} PAESI OCCUPATI`
@@ -819,7 +918,7 @@ async function buildMapImage(conn, game) {
     for (const c of COUNTRIES) {
       const rings = w.byIso.get(c[3])
       if (!rings) continue
-      const t = game.territorieses[norm(c[0])]
+      const t = game.territories[norm(c[0])]
       cv.polygon(rings, t?.owner ? colorOf[t.owner] || [136, 136, 136] : hexRgb('#2f9e5b'), border)
     }
   }
@@ -837,7 +936,7 @@ async function buildMapImage(conn, game) {
 
   for (const c of COUNTRIES) {
     const [x, y] = project(c[2], c[1])
-    const t = game.territorieses[norm(c[0])]
+    const t = game.territories[norm(c[0])]
     if (t?.owner) {
       cv.circle(x, y, 5, colorOf[t.owner] || [255, 255, 255], [255, 255, 255])
       cv.text(c[0], x + 9, y - 7, 2, [255, 255, 255], [11, 15, 20])
@@ -917,10 +1016,30 @@ const handler = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => {
   await settle(conn, chat)
 
   const raw = String(text || '').trim()
-  const tokens = raw.split(/\s+/).filter(Boolean)
-  const sub = (tokens.shift() || '').toLowerCase()
-  const arg = tokens.join(' ')
-  const parts = raw.replace(/^\S+\s*/, '').split('|').map((s) => s.trim())
+  const tokens = raw.split(/\\s+/).filter(Boolean)
+  let sub = (tokens.shift() || '').toLowerCase()
+  const commandAliases = {
+    countries: 'paesi', map: 'mappa', list: 'lista', units: 'unita',
+    buildings: 'edifici', choose: 'scegli', leaderboard: 'classifica',
+    speed: 'velocita', status: 'stato', troops: 'truppe', armies: 'eserciti',
+    queue: 'coda', build: 'costruisci', recruit: 'recluta', trade: 'scambia',
+    move: 'muovi', attack: 'attacca', alliance: 'alleanza', accept: 'accetta',
+    break: 'rompi', war: 'guerra', peace: 'pace'
+  }
+  let selectedCountry = null
+  const possibleCountry = findCountry(tokens[0] || '')
+  if (possibleCountry.country) {
+    selectedCountry = possibleCountry.country
+    tokens.shift()
+    sub = (tokens.shift() || 'info').toLowerCase()
+    if (sub === 'status') sub = 'info'
+    else sub = commandAliases[sub] || sub
+  } else {
+    sub = commandAliases[sub] || sub
+  }
+  const arg = selectedCountry && sub === 'scegli' ? selectedCountry.name : tokens.join(' ')
+  let parts = tokens.join(' ').split('|').map((s) => s.trim())
+  if (!selectedCountry) parts = raw.replace(/^\\S+\\s*/, '').split('|').map((s) => s.trim())
   const player = game.players[jid]
   const hasEmpire = Boolean(player && owned(game, jid).length)
   const target = m.mentionedJid?.[0] || m.quoted?.sender
@@ -932,7 +1051,7 @@ const handler = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => {
     if (!q) return { key: capitalOf() }
     const r = findCountry(q)
     if (!r.country) return { error: r.matches?.length ? `❓ Intendevi: ${r.matches.slice(0, 8).join(', ')}?` : '❌ Territory not found.' }
-    if (game.territorieses[r.country.key]?.owner !== jid) return { error: `❌ ${r.country.name} is not yours.` }
+    if (game.territories[r.country.key]?.owner !== jid) return { error: `❌ ${r.country.name} is not yours.` }
     return { key: r.country.key }
   }
 
@@ -957,7 +1076,7 @@ const handler = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => {
     const pages = Math.ceil(COUNTRIES.length / perPage)
     const page = Math.min(pages, Math.max(1, parseInt(tokens[0], 10) || 1))
     const list = COUNTRIES.slice((page - 1) * perPage, page * perPage).map(([name], i) => {
-      const t = game.territorieses[norm(name)]
+      const t = game.territories[norm(name)]
       return `${(page - 1) * perPage + i + 1}. ${t?.owner ? '🔴' : '🟢'} ${name}`
     })
     return reply(`🌍 *Countries* (${page}/${pages})\n\n${list.join('\n')}\n\nNext page: ${p}sg lista ${page < pages ? page + 1 : 1}`)
@@ -1013,14 +1132,14 @@ const handler = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => {
     const rows = Object.keys(game.players)
       .map((id) => {
         const keys = owned(game, id)
-        const troops = keys.reduce((s, k) => s + totalUnits(game.territorieses[k].troops), 0)
-        return { id, territorieses: keys.length, troops }
+        const troops = keys.reduce((s, k) => s + totalUnits(game.territories[k].troops), 0)
+        return { id, territories: keys.length, troops }
       })
-      .filter((x) => x.territorieses)
-      .sort((a, b) => b.territorieses - a.territorieses || b.troops - a.troops)
+      .filter((x) => x.territories)
+      .sort((a, b) => b.territories - a.territories || b.troops - a.troops)
     if (!rows.length) return reply(`ℹ️ No players. Inizia con ${p}sg scegli <paese>`)
     const medals = ['🥇', '🥈', '🥉']
-    const lines = rows.slice(0, 10).map((r, i) => `${medals[i] || `${i + 1}.`} ${tag(r.id)} — ${r.territorieses} territories, ${r.troops} troops`)
+    const lines = rows.slice(0, 10).map((r, i) => `${medals[i] || `${i + 1}.`} ${tag(r.id)} — ${r.territories} territories, ${r.troops} troops`)
     return reply(`🏆 *Leaderboard*\n\n${lines.join('\n')}`, rows.map((r) => r.id))
   }
 
@@ -1099,7 +1218,7 @@ const handler = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => {
 
   if (sub === 'stato') {
     const keys = owned(game, jid)
-    const troops = keys.reduce((s, k) => s + totalUnits(game.territorieses[k].troops), 0)
+    const troops = keys.reduce((s, k) => s + totalUnits(game.territories[k].troops), 0)
     const training = keys.reduce((s, k) => s + getTerritory(game, k).queue.reduce((a, q) => a + q.n, 0), 0)
     const mine = game.armies.filter((a) => a.owner === jid)
     const wars = game.wars.filter((x) => x.includes(jid)).length
@@ -1120,7 +1239,7 @@ const handler = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => {
   }
 
   if (sub === 'troops') {
-    const lines = owned(game, jid).map((k) => `*${COUNTRY_MAP[k].name}*${k === player.capital ? ' 🏛️' : ''}\n${fmtUnits(game.territorieses[k].troops)}`)
+    const lines = owned(game, jid).map((k) => `*${COUNTRY_MAP[k].name}*${k === player.capital ? ' 🏛️' : ''}\n${fmtUnits(game.territories[k].troops)}`)
     return reply(`🪖 *Your troops*\n\n${lines.join('\n\n')}`)
   }
 
