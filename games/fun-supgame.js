@@ -26,7 +26,7 @@ const RES_CAP = 50000
 const DEFAULT_SPEED = 6
 const BATCH = 5
 const MAX_LEVEL = 3
-const GAME_OWNER_PHONE = '254754350471'
+const GAME_OWNER_PHONE = String(process.env.SUPREMACY_OWNER_PHONE || '').replace(/\D/g, '')
 
 const UNITS = {
   infantry: { name: 'Infantry', branch: 'land', att: 2, dif: 3, vel: 4, train: 2, req: null, cost: { money: 10, food: 5 } },
@@ -1133,7 +1133,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   restoreAll(conn)
   const game = getGame(chat)
   const reply = (t, mentions = []) => conn.sendMessage(chat, { text: t, mentions }, { quoted: m })
-  const isGameOwner = String(jid).split('@')[0].split(':')[0].replace(/\D/g, '') === GAME_OWNER_PHONE
+  const isGameOwner = Boolean(GAME_OWNER_PHONE) && String(jid).split('@')[0].split(':')[0].replace(/\D/g, '') === GAME_OWNER_PHONE
   const canAdmin = Boolean(isAdmin || isOwner || isGameOwner)
 
   await settle(conn, chat)
