@@ -45,14 +45,23 @@ async function loadCatalog() {
 
 function renderActions(mine) {
   const territories = mine.map(t => ({ value: t.key, label: titleCase(t.key) }))
-  for (const id of ['build-territory','recruit-territory']) setOptions(id, territories)
+  for (const id of ['build-territory','recruit-territory']) {
+    setOptions(id, territories)
+    const select = $(id)
+    if (!territories.length) {
+      select.innerHTML = '<option value="">No owned territory available</option>'
+      select.disabled = true
+    } else select.disabled = false
+  }
   if (catalog) {
     setOptions('build-type', catalog.buildings.map(b => ({ value: b.key, label: titleCase(b.key) })))
     setOptions('recruit-type', catalog.units.map(u => ({ value: u.key, label: titleCase(u.key) })))
   }
   const enabled = mine.length > 0
-  document.querySelectorAll('.action-form select,.action-form input,.action-form button').forEach(el => { el.disabled = !enabled })
-  if (!enabled) $('action-message').textContent = 'Choose a country above before using nation controls.'
+  for (const id of ['build-type','recruit-type']) { const select = $(id); if (select) select.disabled = !catalog }
+  for (const id of ['build-form','recruit-form']) { const form = $(id); const button = form?.querySelector('button[type="submit"]'); if (button) button.disabled = !enabled }
+  for (const id of ['recruit-amount']) { const input = $(id); if (input) input.disabled = !enabled }
+  if (!enabled) $('action-message').textContent = 'No territory is assigned to this account yet. Choose an available country first; building types remain visible.'
 }
 
 function render(data) {
