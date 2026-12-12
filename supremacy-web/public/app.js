@@ -90,6 +90,11 @@ function render(data) {
     return
   }
   const mine = game.territories.filter(t => t.owner === data.user)
+  const originOptions = mine.map(t => ({ value: t.key, label: titleCase(t.key) }))
+  const destinationOptions = game.territories.map(t => ({ value: t.key, label: titleCase(t.key) + (t.owner ? ' · occupied' : ' · neutral') }))
+  setOptions('move-origin', originOptions)
+  setOptions('move-destination', destinationOptions)
+  $('army-list').innerHTML = game.armies.length ? game.armies.map(a => '<div class="loan-entry">Army #' + number(a.id) + ': ' + escapeHtml(titleCase(a.from)) + ' → ' + escapeHtml(titleCase(a.to)) + '<br>Arrives ' + new Date(a.arriveAt).toLocaleString() + '</div>').join('') : '<p class="muted">No moving armies.</p>'
   $('players').textContent = game.players
   $('territories').textContent = mine.length
   $('armies').textContent = game.armies.length
@@ -180,7 +185,7 @@ submitAction('trade-form','/api/actions/trade',() => ({ from:$('trade-from').val
 async function loadSocialPanel() {
   const data = await request('/api/social')
   const options = data.players.map(p => ({ value: p.user, label: (p.capital || 'Unassigned') + ' · L' + p.level + ' · ' + p.user }))
-  for (const id of ['transfer-player','loan-player']) {
+  for (const id of ['transfer-player','loan-player','war-player']) {
     const select = $(id)
     const previous = select.value
     select.innerHTML = options.map(o => '<option value="' + escapeHtml(o.value) + '">' + escapeHtml(o.label) + '</option>').join('')
@@ -234,6 +239,32 @@ function updateRewardCountdown() {
   }
 }
 
+$('move-form').addEventListener('submit', async event => {
+  event.preventDefault()
+  const button = event.currentTarget.querySelector('button')
+  button.disabled = true
+  const units = {}
+  for (const unit of ['infantry','cavalry','artillery','tank','fighter','bomber','armored_car','submarine']) units[unit] = Number($('move-' + unit).value || 0)
+  try {
+    const result = await request('/api/actions/move', { method: 'POST', body: JSON.stringify({
+      origin: $('move-origin').value, destination: $('move-destination').value, units
+    }) })
+    $('military-message').textContent = result.message + ' Distance: ' + result.army.distanceKm + ' km.'
+    await load()
+  } catch (error) { $('military-message').textContent = error.message }
+  finally { button.disabled = false }
+})
+$('war-form').addEventListener('submit', async event => {
+  event.preventDefault()
+  const button = event.currentTarget.querySelector('button')
+  button.disabled = true
+  try {
+    const result = await request('/api/actions/war', { method: 'POST', body: JSON.stringify({ targetUser: $('war-player').value }) })
+    $('military-message').textContent = result.message
+    await load()
+  } catch (error) { $('military-message').textContent = error.message }
+  finally { button.disabled = false }
+})
 $('transfer-form').addEventListener('submit', async event => {
   event.preventDefault()
   const button = event.currentTarget.querySelector('button')
