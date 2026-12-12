@@ -95,7 +95,7 @@ function getHeader(message) {
         '│ Mode: ' + mode,
         '│ Library: Baileys',
         '╰───────────────',
-    ].join('\\n');
+    ].join('\n');
 }
 
 function getCategoryGroups() {
@@ -147,12 +147,12 @@ function buildFullMenu(message) {
                 '╭─❏ 「 ' + formatCategoryTitle(category) + '」',
                 ...commands.map(command => '│ ◆ ' + command),
                 '╰───────────────',
-            ].join('\\n')
+            ].join('\n')
         );
     }
 
     sections.push('> Riam-MD');
-    return sections.join('\\n\\n');
+    return sections.join('\n\n');
 }
 
 async function sendMenuAudio(sock, chatId) {
@@ -190,8 +190,8 @@ function loadMenuImage() {
     return readRandomBrandImage();
 }
 
-async function helpCommand(sock, chatId) {
-    const fullMenu = buildFullMenu();
+async function helpCommand(sock, chatId, message) {
+    const fullMenu = buildFullMenu(message);
     const menuImage = loadMenuImage();
 
     try {
