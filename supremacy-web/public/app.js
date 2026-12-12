@@ -7,6 +7,7 @@ const number = value => new Intl.NumberFormat().format(Math.floor(Number(value |
 let catalog = null
 let currentGame = null
 let currentUser = ''
+let liveEvents = null
 
 async function request(url, options = {}) {
   const response = await fetch(url, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...options })
@@ -16,6 +17,7 @@ async function request(url, options = {}) {
 }
 
 function showPair(error = '') {
+  if (liveEvents) { liveEvents.close(); liveEvents = null }
   pairScreen.hidden = false
   appScreen.hidden = true
   $('pair-error').textContent = error
@@ -107,11 +109,20 @@ function render(data) {
   renderActions(mine)
 }
 
+function connectLiveUpdates() {
+  if (liveEvents) return
+  liveEvents = new EventSource('/api/events')
+  liveEvents.addEventListener('campaign', () => load())
+  liveEvents.onerror = () => { $('connection').innerHTML = '<i></i> Reconnecting…' }
+  liveEvents.addEventListener('ready', () => { $('connection').innerHTML = '<i></i> Live connection' })
+}
+
 async function load() {
   try {
     const data = await request('/api/me')
     await loadCatalog()
     render(data)
+    connectLiveUpdates()
   } catch (error) {
     if (/pair|session|expired/i.test(error.message)) return showPair()
     $('app-error').textContent = error.message
@@ -370,4 +381,4 @@ if (suppliedCode) {
 }
 
 load()
-setInterval(load, 5000)
+setInterval(load, 20000)
