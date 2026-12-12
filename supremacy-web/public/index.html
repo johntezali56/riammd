@@ -86,6 +86,33 @@
         <p id="request-message" class="muted" role="status"></p>
       </section>
       <section class="panel action-panel">
+        <div class="eyebrow">MILITARY COMMAND</div><h2>Move armies & declare war</h2>
+        <div class="action-grid">
+          <form id="move-form" class="action-form"><h3>Army movement</h3>
+            <label for="move-origin">From your territory</label><select id="move-origin" required></select>
+            <label for="move-destination">Destination</label><select id="move-destination" required></select>
+            <div class="unit-grid">
+              <label>Infantry<input type="number" min="0" max="100000" id="move-infantry" value="0"></label>
+              <label>Cavalry<input type="number" min="0" max="100000" id="move-cavalry" value="0"></label>
+              <label>Artillery<input type="number" min="0" max="100000" id="move-artillery" value="0"></label>
+              <label>Tanks<input type="number" min="0" max="100000" id="move-tank" value="0"></label>
+              <label>Fighters<input type="number" min="0" max="100000" id="move-fighter" value="0"></label>
+              <label>Bombers<input type="number" min="0" max="100000" id="move-bomber" value="0"></label>
+              <label>Armored cars<input type="number" min="0" max="100000" id="move-armored_car" value="0"></label>
+              <label>Ships<input type="number" min="0" max="100000" id="move-submarine" value="0"></label>
+            </div>
+            <button type="submit">Send army</button>
+          </form>
+          <form id="war-form" class="action-form"><h3>Declare war</h3>
+            <label for="war-player">Target player</label><select id="war-player" required></select>
+            <p class="muted">Declaring war allows your armies to attack that player's territories. Allies cannot be attacked.</p>
+            <button type="submit">Declare war</button>
+          </form>
+          <div class="action-form"><h3>Armies on the move</h3><div id="army-list" class="muted">No moving armies.</div></div>
+        </div>
+        <p id="military-message" class="muted" role="status"></p>
+      </section>
+      <section class="panel action-panel">
         <div class="eyebrow">MULTIPLAYER ECONOMY</div><h2>Trade, share & lend</h2>
         <div class="action-grid">
           <form id="transfer-form" class="action-form"><h3>Send resources</h3>
