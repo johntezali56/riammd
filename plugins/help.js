@@ -63,7 +63,7 @@ function getCommandsByCategory(categoryKey) {
             const normalized = String(menuCommand || '').toLowerCase().trim();
             if (!normalized || seen.has(normalized)) continue;
             seen.add(normalized);
-            cmds.push('.' + normalized);
+            cmds.push((settings.prefix || '.') + normalized);
         }
     }
     return cmds;
@@ -132,7 +132,7 @@ function buildFullMenu(sock) {
         const block = buildCategoryText(key, sock);
         if (block) text += '\n' + block + '\n';
     }
-    text += '\n> *© ᴘᴏᴡᴇʀᴇᴅ ʙʏ 𝚀𝚄𝙴𝙴𝙽 𝚁𝙸𝙰𝙼*';
+    text += '\n> *© 𝚁𝙸𝙰𝙼-𝙼𝙳*';
     return text;
 }
 
@@ -186,7 +186,7 @@ async function helpCommand(sock, chatId, message, _, subCategory) {
             try {
                 const opts = {
                     text:        catText,
-                    footer:      '© Riam-md',
+                    footer:      '© Riam-MD',
                     buttons:     [{ id: '.help', text: getLang(sock).help_back_btn }],
                 };
                 if (menuImage) opts.image = menuImage;
