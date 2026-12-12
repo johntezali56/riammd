@@ -115,7 +115,35 @@
   const positions={kenya:[555,300],uganda:[552,283],tanzania:[566,320],italy:[500,151],france:[477,146],germany:[500,126],spain:[457,167],unitedkingdom:[467,105],nitedkingdom:[467,105],china:[740,190],india:[665,236],brazil:[280,330],unitedstates:[205,170],nitedstates:[205,170],australia:[850,370],mozambique:[578,342],southafrica:[552,388],sotharica:[552,388]}
   const buildMap=()=>{if(!mapList||!mapPins||!mapHeld||!homeMapPins)return;mapPins.innerHTML='';const rows=[...mapList.querySelectorAll('.territory')];let own=0;rows.forEach((row,i)=>{const label=row.querySelector('span')?.textContent||'Territory';const status=row.querySelector('small')?.textContent||'NEUTRAL';if(status==='YOUR NATION')own++;const key=label.toLowerCase().replaceAll(' ','');const xy=positions[key]||[80+(i*83)%830,70+(i*47)%330];const color=status==='YOUR NATION'?'#35df8a':status==='OCCUPIED'?'#ed5555':'#c3d1df';const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('transform','translate('+xy[0]+' '+xy[1]+')');g.setAttribute('class','hud-country-pin');g.dataset.country=label;g.innerHTML='<circle r="10" fill="'+color+'" stroke="#f6f1dc" stroke-width="2" filter="url(#hud-map-glow)"/><circle r="19" fill="'+color+'" opacity=".14"/>';g.addEventListener('click',()=>selectCountry(label,status));mapPins.append(g)});mapHeld.textContent=own+' TERRITORIES';homeMapPins.innerHTML=mapPins.innerHTML}
   const selectCountry=(name,status)=>{const selected=$('hud-map-selected');if(selected)selected.textContent=name+' · '+status;const n=pages.get('Military')?.querySelector('#move-destination');if(n){const option=[...n.options].find(o=>title(o.value)===name);if(option)n.value=option.value}const warSelect=$('war-player');if(warSelect){const opt=[...warSelect.options].find(o=>o.textContent.toLowerCase().includes(name.toLowerCase()));if(opt)warSelect.value=opt.value}}
-  if(mapList)new MutationObserver(buildMap).observe(mapList,{childList:true,subtree:true,characterData:true})
+  const decorateTerritoryRows=()=>{
+    if(!mapList)return
+    mapList.querySelectorAll('.territory').forEach(row=>{
+      if(row.dataset.riamTerritoryDecorated==='1')return
+      const nameNode=row.querySelector('span')
+      if(!nameNode)return
+      const rawName=nameNode.textContent.trim()
+      const cleanName=title(rawName)
+      const countryCode=iso(rawName)
+      nameNode.textContent=cleanName
+      row.dataset.riamTerritoryDecorated='1'
+      if(countryCode){
+        const flag=document.createElement('img')
+        flag.className='hud-territory-flag'
+        flag.src='https://flagcdn.com/'+countryCode+'.png'
+        flag.alt=cleanName+' flag'
+        flag.loading='lazy'
+        flag.decoding='async'
+        flag.width=24
+        flag.height=16
+        flag.style.cssText='width:24px;height:16px;object-fit:cover;border-radius:2px;flex:0 0 24px;display:inline-block;vertical-align:middle'
+        row.prepend(flag)
+      }
+    })
+  }
+  if(mapList){
+    decorateTerritoryRows()
+    new MutationObserver(()=>{decorateTerritoryRows();buildMap()}).observe(mapList,{childList:true,subtree:true,characterData:true})
+  }
   reward.querySelector('#hud-claim-reward')?.addEventListener('click',()=>$('claim-reward')?.click())
   const moreOverlay=document.createElement('div');moreOverlay.className='hud-drawer-scrim';moreOverlay.hidden=true
   const setPage=name=>{if(!pages.has(name))name='Home';for(const [key,page] of pages)page.hidden=key!==name;nav.querySelectorAll('.hud-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));drawer.querySelectorAll('.hud-drawer-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));drawer.classList.remove('open');moreOverlay.hidden=true;main.scrollTop=0;history.replaceState({},'',location.pathname+'#'+encodeURIComponent(name.toLowerCase().replaceAll(' ','-').replaceAll('&','and')))}
@@ -193,7 +221,7 @@
   };
 
   const hash=decodeURIComponent(location.hash.slice(1));const initial=navItems.find(([name])=>name.toLowerCase().replaceAll(' ','-').replaceAll('&','and')===hash)?.[0]||'Home'
-  main.append(content);layout.append(drawer,main);shell.append(top,resourceStrip,layout,nav,moreOverlay);app.append(shell)
+  main.append(content);layout.append(drawer,main);shell.append(top,resourceStrip,layout,nav,moreOverlay);app.querySelectorAll('.action-panel').forEach(el=>el.remove());app.append(shell)
   app.dataset.riamHudReady='1'
   setPage(initial)
   buildMap()
