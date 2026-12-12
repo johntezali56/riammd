@@ -731,3 +731,4 @@ footer { border-top: 1px solid rgba(56, 189, 248, 0.2); padding: 16px 20px; font
   .hud-home-side-grid, .hud-home-bottom { grid-template-columns: 1fr 1fr; gap: 8px; }
   .hud-reward-card, .hud-recent-card { grid-column: 1 / -1; }
 }
+#nation-picker{margin:12px auto;max-width:600px}#country-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.country-choice{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:9px 10px;background:#0b1526;border:1px solid rgba(56,189,248,.4);border-radius:4px;color:#e2f1ff;font-size:11px;text-align:left}.country-choice span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.country-choice small{font-size:8px;color:#f87171;letter-spacing:.06em}.country-choice:disabled{opacity:.5;cursor:not-allowed}

@@ -114,23 +114,25 @@ function render(data) {
   currentGame = game
   const profile = game?.player
   const nationPicker = $('nation-picker')
-  if (nationPicker) nationPicker.hidden = Boolean(profile)
-  if (!profile && game) loadCountryPicker().catch(error => { $('country-message').textContent = error.message })
+  const showPicker = Boolean(game && !profile && !data.isOwner)
+  if (nationPicker) nationPicker.hidden = !showPicker
+  if (showPicker) loadCountryPicker().catch(error => { if ($('country-message')) $('country-message').textContent = error.message })
   if (profile) {
     const level = Number(profile.level || 1)
     const xp = Number(profile.xp || 0)
     const target = Number(profile.nextLevelXp || level * 250)
-    $('player-level').textContent = data.isOwner ? 'Level ∞' : 'Level ' + level
-    $('player-xp').textContent = data.isOwner ? '∞ XP' : number(xp) + ' / ' + number(target) + ' XP'
-    $('xp-bar').style.width = data.isOwner ? '100%' : Math.min(100, target ? xp / target * 100 : 0) + '%'
-    $('objectives-list').innerHTML = (profile.objectives?.tasks || []).map(task => '<div class="objective-item"><div><strong>' + escapeHtml(task.title) + '</strong><small>' + number(task.progress) + ' / ' + number(task.target) + '</small></div><button type="button" data-objective-id="' + escapeHtml(task.id) + '" ' + (task.claimed || task.progress < task.target ? 'disabled' : '') + '>' + (task.claimed ? 'Claimed' : 'Claim reward') + '</button></div>').join('') || '<p class="muted">No objectives available.</p>'
-    $('inventory-list').innerHTML = Object.entries(profile.inventory || {}).filter(([,amount]) => Number(amount) > 0).map(([item,amount]) => '<div class="inventory-item"><span>' + escapeHtml(item.replaceAll('_',' ')) + ' × ' + number(amount) + '</span><button type="button" data-use-item="' + escapeHtml(item) + '">Use</button></div>').join('') || '<p class="muted">No special items yet.</p>'
-    $('claim-reward').dataset.availableAt = String(profile.rewardAvailableAt || 0)
+    if ($('player-level')) $('player-level').textContent = data.isOwner ? 'Level ∞' : 'Level ' + level
+    if ($('player-xp')) $('player-xp').textContent = data.isOwner ? '∞ XP' : number(xp) + ' / ' + number(target) + ' XP'
+    if ($('xp-bar')) $('xp-bar').style.width = data.isOwner ? '100%' : Math.min(100, target ? xp / target * 100 : 0) + '%'
+    if ($('objectives-list')) $('objectives-list').innerHTML = (profile.objectives?.tasks || []).map(task => '<div class="objective-item"><div><strong>' + escapeHtml(task.title) + '</strong><small>' + number(task.progress) + ' / ' + number(task.target) + '</small></div><button type="button" data-objective-id="' + escapeHtml(task.id) + '" ' + (task.claimed || task.progress < task.target ? 'disabled' : '') + '>' + (task.claimed ? 'Claimed' : 'Claim reward') + '</button></div>').join('') || '<p class="muted">No objectives available.</p>'
+    if ($('inventory-list')) $('inventory-list').innerHTML = Object.entries(profile.inventory || {}).filter(([,amount]) => Number(amount) > 0).map(([item,amount]) => '<div class="inventory-item"><span>' + escapeHtml(item.replaceAll('_',' ')) + ' × ' + number(amount) + '</span><button type="button" data-use-item="' + escapeHtml(item) + '">Use</button></div>').join('') || '<p class="muted">No special items yet.</p>'
+    if ($('claim-reward')) $('claim-reward').dataset.availableAt = String(profile.rewardAvailableAt || 0)
+    if ($('hud-reward-btn')) $('hud-reward-btn').dataset.availableAt = String(profile.rewardAvailableAt || 0)
   }
-  $('owner-panel').hidden = !data.isOwner
-  if (data.isOwner) loadAdminPanel().catch(error => { $('admin-message').textContent = error.message })
-  loadSocialPanel().catch(error => { $('social-message').textContent = error.message })
-  loadChat().catch(error => { $('chat-messages').textContent = error.message })
+  if ($('owner-panel')) $('owner-panel').hidden = !data.isOwner
+  if (data.isOwner) loadAdminPanel().catch(error => { if ($('admin-message')) $('admin-message').textContent = error.message })
+  loadSocialPanel().catch(error => { if ($('social-message')) $('social-message').textContent = error.message })
+  loadChat().catch(error => { if ($('chat-messages')) $('chat-messages').textContent = error.message })
   if (!game) {
     $('players').textContent = '0'
     $('territories').textContent = '0'
