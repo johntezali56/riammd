@@ -68,7 +68,7 @@ async function requireSession(req, res, next) {
     if (!raw) return res.status(401).json({ error: 'Pair this browser with WhatsApp first.' })
     const session = await WebSession.findOne({ hash: sha256(raw), expiresAt: { $gt: new Date() } }).lean()
     if (!session) return res.status(401).json({ error: 'Session expired. Generate a new link in WhatsApp.' })
-    req.sup = { room: session.room, user: session.user, isOwner: String(session.user).replace(/\\D/g, '').startsWith(OWNER_PHONE) }
+    req.sup = { room: session.room, user: session.user, isOwner: String(session.user).replace(/\D/g, '') === OWNER_PHONE }
     next()
   } catch (error) {
     console.error('[sup-web] session error:', error.message)
