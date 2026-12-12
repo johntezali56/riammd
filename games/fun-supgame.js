@@ -4,6 +4,8 @@ const fs = require('fs')
 const path = require('path')
 const zlib = require('zlib')
 const axios = require('axios')
+const crypto = require('crypto')
+const mongoose = require('mongoose')
 
 const DB_PATH = path.join(process.cwd(), 'supgame.json')
 const WORLD_PATH = path.join(process.cwd(), 'supgame-world.json')
@@ -143,8 +145,46 @@ if (fs.existsSync(DB_PATH)) {
   }
 }
 
+const mongoGameSchema = new mongoose.Schema({
+  _id: { type: String, required: true },
+  state: { type: mongoose.Schema.Types.Mixed, required: true },
+  updatedAt: { type: Date, default: Date.now }
+}, { collection: 'games', versionKey: false })
+const SupGame = mongoose.models.SupGame || mongoose.model('SupGame', mongoGameSchema)
+
+const pairTokenSchema = new mongoose.Schema({
+  hash: { type: String, required: true, unique: true },
+  room: { type: String, required: true },
+  user: { type: String, required: true },
+  expiresAt: { type: Date, required: true, index: { expires: 0 } },
+  usedAt: { type: Date, default: null }
+}, { collection: 'sup_pair_tokens', versionKey: false })
+const SupPairToken = mongoose.models.SupPairToken || mongoose.model('SupPairToken', pairTokenSchema)
+
+let mongoReady = null
+const ensureMongo = async () => {
+  if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is not configured on the bot server')
+  if (mongoose.connection.readyState === 1) return
+  if (!mongoReady) mongoReady = mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 15000 })
+  await mongoReady
+}
 const saveDB = () => {
+  if (mongoose.connection.readyState === 1) {
+    return Promise.all(Object.entries(db.games).map(([chat, state]) =>
+      SupGame.updateOne({ _id: chat }, { $set: { state, updatedAt: new Date() } }, { upsert: true })
+    )).catch(e => console.error('[sup] MongoDB save failed:', e.message))
+  }
   try { fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2)) } catch (e) { console.error('[sup] save failed:', e.message) }
+}
+const loadedMongoRooms = new Set()
+async function ensureMongoGame(chat) {
+  if (!process.env.MONGODB_URI) return
+  await ensureMongo()
+  if (loadedMongoRooms.has(chat)) return
+  const doc = await SupGame.findById(chat).lean()
+  if (doc && doc.state) db.games[chat] = doc.state
+  else if (db.games[chat]) await SupGame.create({ _id: chat, state: db.games[chat], updatedAt: new Date() })
+  loadedMongoRooms.add(chat)
 }
 
 function getGame(chat) {
@@ -996,6 +1036,9 @@ function helpText(p) {
 • ${p}sup peace @player
 • ${p}sup break @player
 
+*Web app*
+• ${p}sup link — secure personal browser link
+
 *Game*
 • ${p}sup map
 • ${p}sup list
@@ -1010,11 +1053,16 @@ Use country names in English. Example: ${p}sup kenya info.`
 }
 
 const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => {
-  restoreAll(conn)
-
   const p = usedPrefix || '.'
   const chat = m.chat
   const jid = m.sender
+  try {
+    await ensureMongoGame(chat)
+  } catch (e) {
+    console.error('[sup] MongoDB unavailable:', e.message)
+    return conn.sendMessage(chat, { text: '❌ Supremacy shared database is unavailable. The bot administrator must configure MONGODB_URI.' }, { quoted: m })
+  }
+  restoreAll(conn)
   const game = getGame(chat)
   const reply = (t, mentions = []) => conn.sendMessage(chat, { text: t, mentions }, { quoted: m })
   const canAdmin = Boolean(isAdmin || isOwner)
@@ -1073,6 +1121,15 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   }
 
   if (!sub || ['help', 'menu'].includes(sub)) return reply(helpText(p))
+
+  if (sub === 'link') {
+    const base = String(process.env.SUPREMACY_WEB_URL || '').replace(/\\/+$/, '')
+    if (!base) return reply('❌ The web app URL is not configured on the bot server (SUPREMACY_WEB_URL).')
+    const code = crypto.randomBytes(32).toString('base64url')
+    const hash = crypto.createHash('sha256').update(code).digest('hex')
+    await SupPairToken.create({ hash, room: chat, user: jid, expiresAt: new Date(Date.now() + 10 * 60 * 1000) })
+    return reply(`🔐 Your private Supremacy browser link (valid for 10 minutes, one use):\\n${base}/?code=${code}\\n\\nDo not forward this link. It grants access to your player account.`)
+  }
 
   if (sub === 'map') {
     await conn.sendMessage(chat, { react: { text: '🗺️', key: m.key } }).catch(() => {})
