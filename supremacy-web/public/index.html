@@ -65,6 +65,43 @@
         </div>
         <p id="action-message" class="muted" role="status">Actions are applied to the shared campaign.</p>
       </section>
+      <section class="panel action-panel">
+        <div class="eyebrow">PLAYER PROGRESSION</div><h2>Experience & rewards</h2>
+        <div class="progress-card">
+          <div class="progress-top"><strong id="player-level">Level 1</strong><span id="player-xp">0 / 250 XP</span></div>
+          <div class="xp-track"><div id="xp-bar" class="xp-fill"></div></div>
+          <div class="reward-row"><div><strong>Timed reward</strong><p id="reward-countdown" class="muted">Checking availability…</p></div><button id="claim-reward" type="button">Claim reward</button></div>
+          <p id="reward-message" class="muted" role="status"></p>
+        </div>
+      </section>
+      <section class="panel action-panel">
+        <div class="eyebrow">OWNER SUPPORT</div><h2>Request resources</h2>
+        <form id="request-form" class="request-grid">
+          <div><label for="request-resource">Requested resource</label><select id="request-resource"><option value="money">Money</option><option value="food">Food</option><option value="wood">Wood</option><option value="steel">Steel</option><option value="oil">Oil</option><option value="infantry">Infantry</option><option value="cavalry">Cavalry</option><option value="artillery">Artillery</option><option value="fighter">Fighter</option><option value="building">Building upgrade</option></select></div>
+          <div><label for="request-amount">Amount</label><input id="request-amount" type="number" min="1" max="1000000" value="500" required></div>
+          <div><label for="request-reason">Reason (optional)</label><input id="request-reason" maxlength="240" placeholder="What do you need it for?"></div>
+          <button type="submit">Send request to owner</button>
+        </form>
+        <p id="request-message" class="muted" role="status"></p>
+      </section>
+      <section id="owner-panel" class="panel action-panel" hidden>
+        <div class="eyebrow">GAME OWNER</div><h2>Player administration</h2>
+        <div class="action-grid">
+          <form id="grant-form" class="action-form"><h3>Grant resources or units</h3>
+            <label for="admin-player">Player</label><select id="admin-player" required></select>
+            <label for="admin-resource">Grant</label><select id="admin-resource"><option value="money">Money</option><option value="food">Food</option><option value="wood">Wood</option><option value="steel">Steel</option><option value="oil">Oil</option><option value="infantry">Infantry</option><option value="cavalry">Cavalry</option><option value="artillery">Artillery</option><option value="fighter">Fighter</option><option value="bomber">Bomber</option><option value="tank">Tank</option><option value="building">Barracks level</option></select>
+            <label for="admin-amount">Amount</label><input id="admin-amount" type="number" min="1" max="1000000000" value="1000" required>
+            <button type="submit">Approve / grant</button>
+          </form>
+          <form id="level-form" class="action-form"><h3>Set player level</h3>
+            <label for="level-player">Player</label><select id="level-player" required></select>
+            <label for="admin-level">New level</label><input id="admin-level" type="number" min="1" max="50" value="10" required>
+            <button type="submit">Update level</button>
+          </form>
+          <div class="action-form"><h3>Pending requests</h3><div id="pending-requests" class="muted">Loading requests…</div><button id="refresh-requests" type="button">Refresh requests</button></div>
+        </div>
+        <p id="admin-message" class="muted" role="status"></p>
+      </section>
       <section class="panel preferences"><div><div class="eyebrow">PERSONAL SETTINGS</div><h2>Private preferences</h2><p class="muted">Display settings for this browser will be added to your player profile.</p></div><span class="tag">PLAYER ONLY</span></section>
       <p id="app-error" class="error" role="alert"></p>
     </section>
