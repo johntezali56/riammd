@@ -100,28 +100,24 @@ function getHeader(message) {
 
 function getCategoryGroups() {
     const groups = new Map();
-    const seen = new Set();
 
-    for (const [cmdName, { meta }] of pluginMap) {
-        if (!meta || meta.hidden) continue;
-        const primary = Array.isArray(meta.command) ? meta.command[0] : meta.command;
-        if (cmdName !== primary) continue;
+    // pluginMap is the source of truth: it contains every registered command,
+    // including secondary names/aliases declared in config.command arrays.
+    // Use the registry key directly so the menu and total always agree.
+    for (const [commandName, registration] of pluginMap) {
+        const meta = registration?.meta || {};
+        const command = String(commandName || '').toLowerCase().trim();
+        if (!command) continue;
 
         const category = String(meta.category || 'general').toLowerCase();
         if (!groups.has(category)) groups.set(category, []);
-        const menuCommands = Array.isArray(meta.menuCommands)
-            ? meta.menuCommands
-            : [primary];
-
-        for (const command of menuCommands) {
-            const normalized = String(command || '').toLowerCase().trim();
-            if (!normalized || seen.has(normalized)) continue;
-            seen.add(normalized);
-            groups.get(category).push(normalized);
-        }
+        groups.get(category).push(command);
     }
 
-    for (const commands of groups.values()) commands.sort((a, b) => a.localeCompare(b));
+    for (const commands of groups.values()) {
+        commands.sort((a, b) => a.localeCompare(b));
+    }
+
     return [...groups.entries()]
         .filter(([, commands]) => commands.length)
         .sort(([a], [b]) => a.localeCompare(b));
