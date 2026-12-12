@@ -294,7 +294,7 @@ $('login-form')?.addEventListener('submit', async event => {
   event.preventDefault()
   if ($('auth-error')) $('auth-error').textContent = ''
   try {
-    await request('/api/login', {
+    await request('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ phone: $('login-phone')?.value || '', password: $('login-password')?.value || '' })
     })
@@ -309,7 +309,7 @@ $('register-form')?.addEventListener('submit', async event => {
   event.preventDefault()
   if ($('auth-error')) $('auth-error').textContent = ''
   try {
-    await request('/api/register', {
+    await request('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({ phone: $('register-phone')?.value || '', password: $('register-password')?.value || '' })
     })
