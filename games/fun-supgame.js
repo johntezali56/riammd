@@ -1240,7 +1240,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
       title: COUNTRY_MAP[capitalOf()].name,
       sub: `Capital · ${keys.length} ${keys.length === 1 ? 'territory' : 'territories'}`,
       rows: [
-        ...RES.map((r) => [`${RES_EMOJI[r]} ${r}`, res[r]]),
+        ...RES.map((r) => [`${RES_EMOJI[r]} ${RESOURCE_NAMES[r] || r}`, res[r]]),
         ['Troops in territories', troops],
         ['In training', training],
         ['Armies on the move', mine.length],
