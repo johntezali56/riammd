@@ -440,7 +440,7 @@ $('transfer-form')?.addEventListener('submit', async event => {
   try {
     const result = await request('/api/actions/transfer', {
       method: 'POST',
-      body: JSON.stringify({ to: $('transfer-player')?.value, resource: $('transfer-resource')?.value, amount: Number($('transfer-amount')?.value || 0) })
+      body: JSON.stringify({ toUser: $('transfer-player')?.value, resource: $('transfer-resource')?.value, amount: Number($('transfer-amount')?.value || 0) })
     })
     if ($('social-message')) $('social-message').textContent = result.message || 'Resources sent.'
     await load()
@@ -455,7 +455,7 @@ $('loan-form')?.addEventListener('submit', async event => {
   try {
     const result = await request('/api/actions/loan', {
       method: 'POST',
-      body: JSON.stringify({ to: $('loan-player')?.value, amount: Number($('loan-amount')?.value || 0), interest: Number($('loan-interest')?.value || 0), hours: Number($('loan-hours')?.value || 24) })
+      body: JSON.stringify({ toUser: $('loan-player')?.value, amount: Number($('loan-amount')?.value || 0), repayment: Number($('loan-interest')?.value || 0), dueHours: Number($('loan-hours')?.value || 24) })
     })
     if ($('social-message')) $('social-message').textContent = result.message || 'Loan offer sent.'
     await load()
