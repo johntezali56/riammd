@@ -140,7 +140,9 @@ app.get('/api/me', requireSession, async (req, res) => {
       res: Object.fromEntries(RESOURCES.map(resource => [resource, Number(storedPlayer.res?.[resource] || 0)]))
     } : null
     // Show the world map, but never disclose another player's garrison or building details.
-    const territories = Object.entries(state.territories || {}).map(([key, t]) => {
+    const territories = countryNames.map(name => {
+      const key = normalize(name)
+      const t = state.territories?.[key] || {}
       const own = t.owner === req.sup.user
       return {
         key,
@@ -205,6 +207,8 @@ const countryNames = [
 'United Kingdom','Ireland','France','Spain','Portugal','Italy','Germany','Belgium','Netherlands','Luxembourg','Switzerland','Austria','Hungary','Czechia','Slovakia','Poland','Denmark','Norway','Sweden','Finland','Iceland','Estonia','Latvia','Lithuania','Belarus','Ukraine','Moldova','Romania','Bulgaria','Serbia','Croatia','Slovenia','Bosnia and Herzegovina','Montenegro','North Macedonia','Albania','Greece','Turkey','Russia','Saudi Arabia','Iraq','Iran','Syria','Israel','Egypt','Yemen','Oman','United Arab Emirates','Afghanistan','Pakistan','India','Bangladesh','Sri Lanka','Nepal','China','Japan','South Korea','North Korea','Mongolia','Kazakhstan','Uzbekistan','Thailand','Vietnam','Indonesia','Philippines','Malaysia','Myanmar','Morocco','Algeria','Tunisia','Libya','Sudan','Ethiopia','Kenya','Tanzania','Nigeria','Ghana','Ivory Coast','Senegal','Mali','Republic of the Congo','Angola','South Africa','Mozambique','Madagascar','Cameroon','Somalia','United States','Canada','Mexico','Cuba','Brazil','Argentina','Chile','Peru','Colombia','Venezuela','Bolivia','Australia','New Zealand'
 ]
 const countryKey = value => normalize(value)
+function countryHash(value) { let hash = 2166136261; for (const ch of String(value)) { hash ^= ch.charCodeAt(0); hash = Math.imul(hash, 16777619) } return hash >>> 0 }
+function ensureWorldTerritory(state, key) { state.territories ||= {}; if (!state.territories[key]) state.territories[key] = { owner: null, troops: { infantry: 10 + (countryHash(key) % 21) }, buildings: {}, queue: [], build: null }; return state.territories[key] }
 const MAX_LEVEL = 3
 const BATCH = 5
 const gameDuration = (speed, hours) => (hours / speed) * 60000
@@ -765,10 +769,10 @@ app.post('/api/actions/move', requireSession, async (req, res) => {
       const origin = normalize(req.body?.origin)
       const destination = normalize(req.body?.destination)
       const fromTerritory = state.territories?.[origin]
-      const toTerritory = state.territories?.[destination]
       const fromCoords = COUNTRY_COORDS[origin], toCoords = COUNTRY_COORDS[destination]
       if (!fromTerritory || fromTerritory.owner !== req.sup.user) return actionError(res, 403, 'You can only send armies from your own territory.')
-      if (!toTerritory || !fromCoords || !toCoords || origin === destination) return actionError(res, 400, 'Choose a valid, different destination.')
+      if (!toCoords || !fromCoords || origin === destination) return actionError(res, 400, 'Choose a valid, different destination.')
+      const toTerritory = ensureWorldTerritory(state, destination)
       if (toTerritory.owner && toTerritory.owner !== req.sup.user) {
         if (pairContains(state.alliances, req.sup.user, toTerritory.owner)) return actionError(res, 403, 'You cannot attack an ally.')
         if (!pairContains(state.wars, req.sup.user, toTerritory.owner)) return actionError(res, 403, 'Declare war on the territory owner first.')
