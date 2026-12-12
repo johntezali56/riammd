@@ -132,7 +132,68 @@
   window.riamNavigate=setPage
   window.riamSetDashboard=data=>{updateHome(data)}
   window.riamSetAccount=(user,isOwner,room)=>{$('account-user').textContent=user||'Player';$('account-number').textContent='Registered game identity: '+(user||'Player');$('campaign-room-label').textContent=room||'Shared campaign';$('hud-account-role').textContent=isOwner?'♛ GAME OWNER':'PLAYER';$('hud-account-name').textContent=isOwner?'Admin Account':'Player Account';$('hud-account-level').textContent=isOwner?'∞':'1';$('hud-account-xp').textContent=isOwner?'∞':'0';const admin=drawer.querySelector('[data-page="Admin Panel"]');if(admin)admin.hidden=!isOwner}
+
+  const cyberTerritories={
+    nitedkingdom:['United Kingdom','gb','826'],rance:['France','fr','250'],spaln:['Spain','es','724'],
+    portgal:['Portugal','pt','620'],belgim:['Belgium','be','056'],kenya:['Kenya','ke','404'],
+    italy:['Italy','it','380'],germany:['Germany','de','276'],netherlands:['Netherlands','nl','528'],
+    uganda:['Uganda','ug','800'],tanzania:['Tanzania','tz','834'],mozambique:['Mozambique','mz','508'],
+    southafrica:['South Africa','za','710'],unitedstates:['United States','us','840'],nitedstates:['United States','us','840'],
+    china:['China','cn','156'],india:['India','in','356'],russia:['Russia','ru','643'],brazil:['Brazil','br','076'],
+    australia:['Australia','au','036'],japan:['Japan','jp','392'],canada:['Canada','ca','124'],ukraine:['Ukraine','ua','804'],
+    turkey:['Turkey','tr','792'],poland:['Poland','pl','616'],sweden:['Sweden','se','752'],norway:['Norway','no','578'],
+    finland:['Finland','fi','246'],egypt:['Egypt','eg','818'],nigeria:['Nigeria','ng','566'],ethiopia:['Ethiopia','et','231']
+  };
+  const cyberMeta=raw=>{const key=String(raw||'').toLowerCase().replace(/[^a-z0-9]/g,'');const x=cyberTerritories[key];return x?{name:x[0],iso2:x[1],isoNum:x[2]}:{name:title(raw),iso2:'',isoNum:''}};
+  const cyberScript=(src,test)=>new Promise((resolve,reject)=>{if(test()){resolve();return}let s=[...document.scripts].find(x=>x.src===src);if(s){s.addEventListener('load',resolve,{once:true});s.addEventListener('error',reject,{once:true});return}s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.append(s)});
+  const renderCyberMaps=async()=>{
+    const targets=[...document.querySelectorAll('.hud-map-large,.hud-map-art')];if(!targets.length)return;
+    try{
+      await Promise.all([
+        cyberScript('https://cdn.jsdelivr.net/npm/d3@7',()=>!!window.d3),
+        cyberScript('https://cdn.jsdelivr.net/npm/topojson-client@3',()=>!!window.topojson),
+        cyberScript('https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js',()=>!!customElements.get('iconify-icon'))
+      ]);
+      const d3=window.d3,topo=window.topojson,res=await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+      if(!res.ok)throw new Error('World map fetch failed');
+      const world=await res.json(),features=topo.feature(world,world.objects.countries).features;
+      const draw=(host,index)=>{
+        host.innerHTML='';
+        const w=1000,h=480,svg=d3.select(host).append('svg').attr('viewBox','0 0 '+w+' '+h).attr('role','img').attr('aria-label','Touch interactive world map');
+        const defs=svg.append('defs'),grad=defs.append('linearGradient').attr('id','cyber-grad-'+index);
+        grad.append('stop').attr('offset','0%').attr('stop-color','#38bdf8');grad.append('stop').attr('offset','55%').attr('stop-color','#a855f7');grad.append('stop').attr('offset','100%').attr('stop-color','#ec4899');
+        const filter=defs.append('filter').attr('id','cyber-glow-'+index).attr('x','-60%').attr('y','-60%').attr('width','220%').attr('height','220%');
+        filter.append('feDropShadow').attr('dx',0).attr('dy',0).attr('stdDeviation',3).attr('flood-color','#38bdf8').attr('flood-opacity',.85);
+        svg.append('rect').attr('width',w).attr('height',h).attr('fill','#061426');
+        const projection=d3.geoNaturalEarth1().fitExtent([[8,8],[w-8,h-8]],{type:'FeatureCollection',features}),path=d3.geoPath(projection);
+        const zoom=svg.append('g'),group=zoom.append('g'),rows=mapList?[...mapList.querySelectorAll('.territory')]:[];
+        const state=new Map();
+        rows.forEach(row=>{const m=cyberMeta(row.dataset.key||row.querySelector('span')?.textContent);if(m.isoNum)state.set(m.isoNum,row.querySelector('small')?.textContent||'NEUTRAL')});
+        const fill=s=>s==='YOUR NATION'?'rgba(34,197,94,.55)':s==='OCCUPIED'?'rgba(239,68,68,.55)':'rgba(15,23,42,.75)';
+        const stroke=s=>s==='YOUR NATION'?'#4ade80':s==='OCCUPIED'?'#f87171':'url(#cyber-grad-'+index+')';
+        const paths=group.selectAll('path').data(features).join('path').attr('d',path).attr('class','riam-country')
+          .attr('data-iso-num',d=>String(d.id).padStart(3,'0'))
+          .attr('fill',d=>fill(state.get(String(d.id).padStart(3,'0'))||'NEUTRAL'))
+          .attr('stroke',d=>stroke(state.get(String(d.id).padStart(3,'0'))||'NEUTRAL'))
+          .attr('stroke-width',.75).attr('filter','url(#cyber-glow-'+index+')')
+          .on('click',(ev,d)=>{const id=String(d.id).padStart(3,'0'),row=rows.find(r=>cyberMeta(r.dataset.key||r.querySelector('span')?.textContent).isoNum===id),name=row?.querySelector('span')?.textContent||d.properties?.name||'Territory',status=state.get(id)||'NEUTRAL';selectCountry(name,status);const meta=cyberMeta(name),panel=$('hud-map-selected');if(panel)panel.innerHTML='<strong>'+meta.name+'</strong><span>'+status+'</span>'+(meta.iso2?'<img alt="" src="https://flagcdn.com/w40/'+meta.iso2+'.png">':'')});
+        const own=features.find(f=>state.get(String(f.id).padStart(3,'0'))==='YOUR NATION'),enemy=features.find(f=>state.get(String(f.id).padStart(3,'0'))==='OCCUPIED');
+        if(own&&enemy){const a=path.centroid(own),b=path.centroid(enemy);zoom.append('path').attr('class','riam-trajectory').attr('d','M'+a[0]+','+a[1]+' Q'+((a[0]+b[0])/2)+','+((a[1]+b[1])/2-55)+' '+b[0]+','+b[1])}
+        svg.call(d3.zoom().scaleExtent([1,8]).on('zoom',ev=>zoom.attr('transform',ev.transform)));
+        return {paths,fill,stroke};
+      };
+      const maps=targets.map(draw);
+      const refresh=()=>{const rows=mapList?[...mapList.querySelectorAll('.territory')]:[],state=new Map();rows.forEach(row=>{const m=cyberMeta(row.dataset.key||row.querySelector('span')?.textContent);if(m.isoNum)state.set(m.isoNum,row.querySelector('small')?.textContent||'NEUTRAL')});maps.forEach(m=>m.paths.attr('fill',d=>m.fill(state.get(String(d.id).padStart(3,'0'))||'NEUTRAL')).attr('stroke',d=>m.stroke(state.get(String(d.id).padStart(3,'0'))||'NEUTRAL')))};
+      if(mapList)new MutationObserver(refresh).observe(mapList,{childList:true,subtree:true,characterData:true});refresh();
+    }catch(e){targets.forEach(t=>t.innerHTML='<div class="hud-map-fallback">HOLOGRAPHIC MAP OFFLINE · LIVE TERRITORY DATA BELOW</div>')}
+    const resourceIcons={money:'game-icons:cash',food:'game-icons:wheat',wood:'game-icons:wood-pile',steel:'game-icons:metal-bar',oil:'game-icons:oil-drum'};
+    document.querySelectorAll('.hud-crown,.hud-drawer-head>span').forEach(el=>el.innerHTML='<iconify-icon icon="game-icons:crown"></iconify-icon>');
+    document.querySelectorAll('[data-resource]').forEach(el=>{const host=el.closest('.hud-resource'),key=el.dataset.resource;if(host&&!host.querySelector('iconify-icon')){const icon=document.createElement('iconify-icon');icon.setAttribute('icon',resourceIcons[key]||'game-icons:cash');icon.className='hud-metal-icon';host.querySelector('.hud-resource-icon')?.replaceWith(icon)}});
+  };
+
   const hash=decodeURIComponent(location.hash.slice(1));const initial=navItems.find(([name])=>name.toLowerCase().replaceAll(' ','-').replaceAll('&','and')===hash)?.[0]||'Home'
   main.append(content);layout.append(drawer,main);shell.append(top,resourceStrip,layout,nav,moreOverlay);app.append(shell)
   setPage(initial)
+  renderCyberMaps()
+  document.querySelectorAll('.hud-card').forEach(card=>{if(card.parentElement?.classList.contains('hud-frame-wrap'))return;const wrap=document.createElement('div');wrap.className='hud-frame-wrap';card.parentNode.insertBefore(wrap,card);wrap.append(card)})
 })()
