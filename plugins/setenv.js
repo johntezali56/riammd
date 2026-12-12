@@ -94,8 +94,10 @@ bot({
     }
     envValues.AUTOTYPE = presence === 'typing' ? 'true' : 'false';
     envValues.AUTORECORD = presence === 'recording' ? 'true' : 'false';
+    envValues.AUTORECORDTYPE = 'false';
     config.AUTOTYPE = envValues.AUTOTYPE;
     config.AUTORECORD = envValues.AUTORECORD;
+    config.AUTORECORDTYPE = 'false';
   } else if (['AUTOTYPE', 'AUTORECORD', 'AUTOREAD', 'AUTO_STATUS_REACT', 'AUTO_STATUS_REPLY'].includes(key)) {
     const normalized = value.toLowerCase();
     if (!['true', 'false', 'on', 'off'].includes(normalized)) {
