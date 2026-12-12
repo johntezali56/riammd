@@ -96,7 +96,7 @@ function render(data) {
   setOptions('move-origin', originOptions)
   setOptions('move-destination', destinationOptions)
   $('army-list').innerHTML = game.armies.length ? game.armies.map(a => '<div class="loan-entry">Army #' + number(a.id) + ': ' + escapeHtml(titleCase(a.from)) + ' → ' + escapeHtml(titleCase(a.to)) + '<br>Arrives ' + new Date(a.arriveAt).toLocaleString() + '</div>').join('') : '<p class="muted">No moving armies.</p>'
-  $('players').textContent = game.players
+  $('players').textContent = `${game.onlinePlayers || 0} / ${game.players}`
   $('territories').textContent = mine.length
   $('armies').textContent = game.armies.length
   $('speed').textContent = `${game.speed} h/min`
