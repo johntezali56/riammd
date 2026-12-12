@@ -1032,7 +1032,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     selectedCountry = possibleCountry.country
     tokens.shift()
     sub = (tokens.shift() || 'info').toLowerCase()
-    if (sub === 'status') sub = 'info'
+    if (sub === 'status' || sub === 'info') sub = 'info'
     else sub = commandAliases[sub] || sub
   } else {
     sub = commandAliases[sub] || sub
@@ -1048,7 +1048,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
 
   const capitalOf = () => (owned(game, jid).includes(player.capital) ? player.capital : owned(game, jid)[0])
   const resolveTerritory = (q) => {
-    if (!q) return { key: capitalOf() }
+    if (!q) return { key: selectedCountry?.key || capitalOf() }
     const r = findCountry(q)
     if (!r.country) return { error: r.matches?.length ? `❓ Intendevi: ${r.matches.slice(0, 8).join(', ')}?` : '❌ Territory not found.' }
     if (game.territories[r.country.key]?.owner !== jid) return { error: `❌ ${r.country.name} is not yours.` }
