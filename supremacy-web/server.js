@@ -531,7 +531,7 @@ app.get('/api/social', requireSession, async (req, res) => {
   }))
   const offers = (state.loanOffers || []).filter(x => x.to === req.sup.user || x.from === req.sup.user)
   const loans = (state.loans || []).filter(x => x.lender === req.sup.user || x.borrower === req.sup.user)
-  const diplomacy = (state.proposals || []).filter(x => x.to === req.sup.user || x.from === req.sup.user)
+  const diplomacy = (state.proposals || []).filter(x => x.to === req.sup.user || x.from === req.sup.user).map(x => ({ ...x, id: x.id || sha256(`${x.from}|${x.to}|${x.type}|${x.createdAt || 0}`) }))
   res.json({ players, offers, loans, diplomacy })
 })
 app.post('/api/actions/transfer', requireSession, async (req, res) => {
@@ -637,7 +637,7 @@ app.post('/api/actions/diplomacy/respond', requireSession, async (req, res) => {
       if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
       const state = doc.state
       state.proposals ||= []
-      const index = state.proposals.findIndex(x => x.id === String(req.body?.proposalId || '') && x.to === req.sup.user)
+      const index = state.proposals.findIndex(x => (x.id || sha256(`${x.from}|${x.to}|${x.type}|${x.createdAt || 0}`)) === String(req.body?.proposalId || '') && x.to === req.sup.user)
       const proposal = index >= 0 ? state.proposals[index] : null
       if (!proposal) return actionError(res, 404, 'Diplomatic proposal not found.')
       const accept = req.body?.accept === true
