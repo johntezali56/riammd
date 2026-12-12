@@ -68,7 +68,7 @@ async function requireSession(req, res, next) {
     if (!raw) return res.status(401).json({ error: 'Pair this browser with WhatsApp first.' })
     const session = await WebSession.findOne({ hash: sha256(raw), expiresAt: { $gt: new Date() } }).lean()
     if (!session) return res.status(401).json({ error: 'Session expired. Generate a new link in WhatsApp.' })
-    req.sup = { room: session.room, user: session.user, isOwner: String(session.user).replace(/\D/g, '') === OWNER_PHONE }
+    req.sup = { room: session.room, user: session.user, isOwner: String(session.user).split('@')[0].split(':')[0].replace(/\D/g, '') === OWNER_PHONE }
     next()
   } catch (error) {
     console.error('[sup-web] session error:', error.message)
@@ -237,7 +237,7 @@ app.post('/api/actions/build', requireSession, async (req, res) => {
       const level = Number(territory.buildings[type] || 0) + 1
       if (level > MAX_LEVEL && !req.sup.isOwner) return actionError(res, 400, 'This building is already at maximum level.')
       const cost = Object.fromEntries(Object.entries(rule.cost).map(([r,v]) => [r, v * level]))
-      const missing = Object.entries(cost).filter(([r,v]) => Number(player.res?.[r] || 0) < v)
+      const missing = req.sup.isOwner ? [] : Object.entries(cost).filter(([r,v]) => Number(player.res?.[r] || 0) < v)
       if (missing.length) return actionError(res, 400, 'Insufficient resources: ' + missing.map(([r,v]) => `${r} (${Math.floor(player.res?.[r] || 0)}/${v})`).join(', '))
       if (!req.sup.isOwner) for (const [r,v] of Object.entries(cost)) player.res[r] -= v
       addXp(player, 20)
@@ -268,7 +268,7 @@ app.post('/api/actions/recruit', requireSession, async (req, res) => {
       territory.queue ||= []
       if (!req.sup.isOwner && rule.req && Number(territory.buildings[rule.req[0]] || 0) < rule.req[1]) return actionError(res, 400, `${unitKey} requires ${rule.req[0]} level ${rule.req[1]} in this territory.`)
       const cost = Object.fromEntries(Object.entries(rule.cost).map(([r,v]) => [r, v * amount]))
-      const missing = Object.entries(cost).filter(([r,v]) => Number(player.res?.[r] || 0) < v)
+      const missing = req.sup.isOwner ? [] : Object.entries(cost).filter(([r,v]) => Number(player.res?.[r] || 0) < v)
       if (missing.length) return actionError(res, 400, 'Insufficient resources: ' + missing.map(([r,v]) => `${r} (${Math.floor(player.res?.[r] || 0)}/${v})`).join(', '))
       if (!req.sup.isOwner) for (const [r,v] of Object.entries(cost)) player.res[r] -= v
       addXp(player, 10)
@@ -316,6 +316,7 @@ function isOwnerSession(req) {
 function playerProgress(player) {
   player.level = Math.max(1, Number(player.level || 1))
   player.xp = Math.max(0, Number(player.xp || 0))
+  player.res ||= {}
   player.inventory ||= {}
 }
 function addXp(player, amount) {
