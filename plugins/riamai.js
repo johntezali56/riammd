@@ -52,6 +52,50 @@ function getMediaType(message) {
     return null;
 }
 
+function getGroqKey() {
+    return process.env.GROQ_API_KEY ||
+        (global.APIKeys?.groq && global.APIKeys.groq !== "888" ? global.APIKeys.groq : "");
+}
+
+async function processWithGroq(messages) {
+    const apiKey = getGroqKey();
+    if (!apiKey) throw new Error("Groq API key missing. Set GROQ_API_KEY in the hosting environment or global.APIKeys.groq.");
+
+    const response = await axios.post("https://api.groq.com/openai/v1/chat/completions", {
+        model: "llama-3.1-8b-instant",
+        messages,
+        max_tokens: 4096,
+        temperature: 0.7
+    }, {
+        headers: {
+            Authorization: "Bearer " + apiKey,
+            "Content-Type": "application/json"
+        },
+        timeout: 60000,
+        maxBodyLength: 16 * 1024 * 1024
+    });
+
+    const answer = response.data?.choices?.[0]?.message?.content;
+    if (typeof answer !== "string" || !answer.trim()) {
+        throw new Error("Groq returned an empty response.");
+    }
+    return answer.trim();
+}
+
+async function processWithAI(messages) {
+    try {
+        return await processWithMistral(messages);
+    } catch (mistralError) {
+        console.error("[riamai] OpenRouter/Mistral failed; trying Groq:", mistralError.message);
+        try {
+            return await processWithGroq(messages);
+        } catch (groqError) {
+            console.error("[riamai] Groq fallback failed:", groqError.response?.data || groqError.message);
+            throw new Error("Both AI providers failed. Mistral: " + mistralError.message + " | Groq: " + groqError.message);
+        }
+    }
+}
+
 async function processWithMistral(messages) {
     const apiKey = getApiKey();
     if (!apiKey) throw new Error("OpenRouter API key missing. Set OPENROUTER_API_KEY in the hosting environment.");
@@ -230,7 +274,7 @@ async function riamAICommand(sock, chatId, message, args, query) {
             ];
         }
 
-        const result = await processWithMistral([{ role: "user", content }]);
+        const result = await processWithAI([{ role: "user", content }]);
         await sendAIResult(sock, chatId, message, result);
         await sock.sendMessage(chatId, { react: { text: "🤖", key: message.key } });
     } catch (error) {
