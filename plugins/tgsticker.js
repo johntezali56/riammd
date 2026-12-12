@@ -5,7 +5,6 @@ const { writeExifImg } = require('../lib/exif');
 const delay = time => new Promise(res => setTimeout(res, time));
 const fs = require('fs');
 const path = require('path');
-const sharp = require('sharp');
 const webp = require('node-webpmux');
 const crypto = require('crypto');
 const { exec } = require('child_process');
@@ -39,7 +38,11 @@ async function stickerTelegramCommand(sock, chatId, msg) {
         const packName = args[0].replace("https://t.me/addstickers/", "");
 
         // Using working bot token
-        const botToken = '8146625839:AAFin2oR56Zk6T1Ajlar0ClCssED5jHXGMo';
+        const botToken = process.env.TELEGRAM_BOT_TOKEN;
+        if (!botToken) {
+            await sock.sendMessage(chatId, { text: 'Telegram sticker service is not configured. Set TELEGRAM_BOT_TOKEN.' });
+            return;
+        }
         
         try {
             // Fetch sticker pack info
