@@ -120,11 +120,11 @@ bot({
     });
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    // Close the WhatsApp socket without logging out, then exit non-zero so
-    // Bot-Hosting's crash-restart policy launches the updated entrypoint.
+    // The parent supervisor restarts the engine when this process exits.
+    // Close the socket without logging out, then exit cleanly.
     setTimeout(() => {
       try { sock.end(undefined); } catch (_) {}
-      process.exit(1);
+      process.exit(0);
     }, 2500);
   } catch (error) {
     console.error('[update] GitHub update failed:', error);
