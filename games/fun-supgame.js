@@ -144,7 +144,7 @@ if (fs.existsSync(DB_PATH)) {
 }
 
 const saveDB = () => {
-  try { fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2)) } catch (e) { console.error('[sg] salvataggio fallito:', e.message) }
+  try { fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2)) } catch (e) { console.error('[sup] salvataggio fallito:', e.message) }
 }
 
 function getGame(chat) {
@@ -355,7 +355,7 @@ const LEGACY_COUNTRY_KEYS = {
   "italia": "italy",
   "germania": "germany",
   "belgio": "belgium",
-  "countriesbassi": "netherlands",
+  "paesibassi": "netherlands",
   "lussemburgo": "luxembourg",
   "svizzera": "switzerland",
   "ungheria": "hungary",
@@ -495,7 +495,7 @@ async function settle(conn, chat) {
 
   if (events.length) saveDB()
   for (const msg of messages) {
-    try { await conn.sendMessage(chat, { text: msg.text, mentions: msg.mentions }) } catch (e) { console.error('[sg] invio fallito:', e.message) }
+    try { await conn.sendMessage(chat, { text: msg.text, mentions: msg.mentions }) } catch (e) { console.error('[sup] invio fallito:', e.message) }
   }
   rearm(conn, chat)
 }
@@ -570,7 +570,7 @@ async function renderHtml(html, width, height) {
     }
   }
 
-  console.error('[sg] Browserless unavailable:\n' + errors.join('\n'))
+  console.error('[sup] Browserless unavailable:\n' + errors.join('\n'))
   const all401 = statuses.length && statuses.every((x) => x === 401 || x === 403)
   browserlessDownReason = all401
     ? 'Invalid or expired Browserless API key (401): obtain a new token from browserless.io'
@@ -696,14 +696,14 @@ async function loadWorld() {
           break
         }
       } catch (e) {
-        console.error('[sg] download map fallito:', url, e.message)
+        console.error('[sup] download map fallito:', url, e.message)
       }
     }
   }
   try {
     world = topo ? decodeTopology(topo) : null
   } catch (e) {
-    console.error('[sg] map could not be decoded:', e.message)
+    console.error('[sup] map could not be decoded:', e.message)
     world = null
   }
   return world
@@ -1069,10 +1069,10 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
       const note = map.hasShapes ? '' : '\n(country borders could not be loaded; showing capital locations)'
       return conn.sendMessage(chat, { image: map.buffer, caption: `🗺️ ${map.taken}/${COUNTRIES.length} countries occupied${note}` }, { quoted: m })
     } catch (e) {
-      console.error('[sg] map failed:', e)
+      console.error('[sup] map failed:', e)
       const ids = Object.keys(game.players).filter((id) => owned(game, id).length)
       const lines = ids.map((id) => `${tag(id)}: ${owned(game, id).map((k) => COUNTRY_MAP[k].name).join(', ')}`)
-      return reply(`🗺️ Map unavailable (${String(e.message).slice(0, 120)}).\n\n${lines.join('\n') || 'No players.'}\n\nUse ${p}sup list per l'list.`, ids)
+      return reply(`🗺️ Map unavailable (${String(e.message).slice(0, 120)}).\n\n${lines.join('\n') || 'No players.'}\n\nUse ${p}sup list to see the list.`, ids)
     }
   }
 
@@ -1259,14 +1259,14 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     return reply(`🪖 *Your troops*\\n\\n${lines.join('\\n\\n')}`)
   }
 
-  if (sub === 'armies' || sub === 'eserciti') {
+  if (sub === 'armies') {
     const mine = game.armies.filter((a) => a.owner === jid)
     if (!mine.length) return reply('ℹ️ No armies are marching.')
     const lines = mine.map((a) => `#${a.id} ${fmtUnits(a.units)}\n${COUNTRY_MAP[a.from].name} → *${COUNTRY_MAP[a.to].name}* · arrives in ${formatMs(a.arriveAt - Date.now())}`)
     return reply(`🚩 *Armies on the move*\n\n${lines.join('\n\n')}`)
   }
 
-  if (sub === 'constructions' || sub === 'costruzioni') {
+  if (sub === 'constructions') {
     const lines = owned(game, jid).map((k) => {
       const t = getTerritory(game, k)
       const built = Object.entries(t.buildings).map(([b, l]) => `${BUILDINGS[b].name} ${l}`).join(', ') || 'no buildings'
