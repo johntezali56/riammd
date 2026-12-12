@@ -31,7 +31,7 @@ async function clearCommand(sock, chatId, message) {
 const { bot } = require('../lib/pluginLoader');
 
 bot({
-    command: ['clear', 'clr'],
+    command: ['clear', 'clr', 'clearchat'],
     description: 'Clear group chat',
     category: 'group',
 }, async (sock, chatId, message, args, query, ctx) => {
