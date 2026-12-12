@@ -1225,7 +1225,9 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   if (!sub || ['help', 'menu'].includes(sub)) return reply(helpText(p))
 
   if (sub === 'link') {
-    const base = String(process.env.SUPREMACY_WEB_URL || '').replace(/\/+$/, '')
+    const configuredWebUrl = String(process.env.SUPREMACY_WEB_URL || '').trim()
+    const baseMatch = configuredWebUrl.match(/https?:\/\/[^\s"'\\]+/i)
+    const base = baseMatch ? baseMatch[0].replace(/\/+$/, '') : ''
     if (!base) return reply('❌ The web app URL is not configured on the bot server (SUPREMACY_WEB_URL).')
     let invite = await SupCampaignInvite.findOne({ room: chat, active: true }).lean()
     if (!invite) {
@@ -1234,7 +1236,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
       invite = await SupCampaignInvite.create({ token, tokenHash, room: chat, active: true })
     }
     startVerificationPoller()
-    return reply(`🌐 *RIAM SUPREMACY 888 — CAMPAIGN INVITE*\\n\\nEveryone in this campaign uses the same public link:\\n${base}/?invite=${invite.token}\\n\\nPlayers create an account with their WhatsApp number, verify it through this bot, then set a password. Pin this link in the group.`)
+    return reply(`🌐 *RIAM SUPREMACY 888 — CAMPAIGN INVITE*\n\nEveryone in this campaign uses the same public link:\n${base}/?invite=${invite.token}\n\nPlayers create an account with their WhatsApp number, verify it through this bot, then set a password. Pin this link in the group.`)
   }
 
   if (sub === 'map') {
