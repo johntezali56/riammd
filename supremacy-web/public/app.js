@@ -111,6 +111,7 @@ function render(data) {
   }, {})
   $('military').textContent = Object.keys(troops).length ? Object.entries(troops).map(([k,v]) => `${number(v)} ${k.replaceAll('_',' ')}`).join(' · ') : 'No stationed troops.'
   $('diplomacy').textContent = `${game.alliances.length} alliances · ${game.wars.length} active wars`
+  $('event-list').innerHTML = (game.events || []).slice(-20).reverse().map(e => '<div class="event-item"><small>' + new Date(e.at).toLocaleString() + '</small><p>' + escapeHtml(e.text) + '</p></div>').join('') || '<p class="muted">No recent events.</p>'
   renderActions(mine)
 }
 
