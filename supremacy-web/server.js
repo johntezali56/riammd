@@ -202,6 +202,23 @@ app.get('/api/me', requireSession, async (req, res) => {
     const doc = await Game.findById(req.sup.room).lean()
     if (!doc) return res.json({ room: req.sup.room, user: req.sup.user, onlinePlayers: onlineUsers.length, game: null })
     const state = doc.state || {}
+    if (req.sup.isOwner && !state.players?.[req.sup.user]) {
+      state.players ||= {}
+      const kenya = ensureWorldTerritory(state, 'kenya')
+      kenya.owner = req.sup.user
+      kenya.troops ||= { infantry: 50, tank: 10, fighter: 5 }
+      kenya.buildings ||= { barracks: 3, workshop: 3, airport: 3, shipyard: 3, industry: 3, fortress: 3 }
+      state.players[req.sup.user] = {
+        capital: 'kenya',
+        res: { money: 999999999, food: 999999999, wood: 999999999, steel: 999999999, oil: 999999999 },
+        last: Date.now(),
+        ci: 1,
+        level: MAX_PLAYER_LEVEL,
+        xp: 0,
+        inventory: {}
+      }
+      await Game.updateOne({ _id: req.sup.room }, { $set: { state, updatedAt: new Date() } })
+    }
     const storedPlayer = state.players?.[req.sup.user] || null
     const player = storedPlayer ? {
       capital: storedPlayer.capital || null,
@@ -715,7 +732,7 @@ app.post('/api/actions/loan', requireSession, async (req, res) => {
       const dueHours = Number(req.body?.dueHours || 24)
       if (!lender || !borrower || targetId === req.sup.user) return actionError(res, 404, 'Select another player in this campaign.')
       if (!Number.isInteger(amount) || amount < 1 || amount > 100000000 || !Number.isInteger(repayment) || repayment < amount || repayment > amount * 3 || !Number.isInteger(dueHours) || dueHours < 1 || dueHours > 720) return actionError(res, 400, 'Invalid loan terms. Repayment must be between 100% and 300% of the loan.')
-      if (Number(lender.res?.money || 0) < amount) return actionError(res, 400, 'You do not have enough money to offer this loan.')
+      if (!req.sup.isOwner && Number(lender.res?.money || 0) < amount) return actionError(res, 400, 'You do not have enough money to offer this loan.')
       state.loanOffers ||= []
       state.loanOffers.push({ id: crypto.randomUUID(), from: req.sup.user, to: targetId, amount, repayment, dueAt: Date.now() + dueHours * 3600000, status: 'pending', createdAt: Date.now() })
       const conflict = await saveActionState(req.sup.room, doc, state, res)
@@ -740,8 +757,9 @@ app.post('/api/actions/loan/respond', requireSession, async (req, res) => {
       if (accept) {
         const lender = state.players?.[offer.from]
         const borrower = state.players?.[offer.to]
-        if (!lender || !borrower || Number(lender.res?.money || 0) < offer.amount) return actionError(res, 409, 'The lender no longer has enough money.')
-        lender.res.money -= offer.amount
+        const lenderIsOwner = cleanPhone(offer.from) === OWNER_PHONE
+        if (!lender || !borrower || (!lenderIsOwner && Number(lender.res?.money || 0) < offer.amount)) return actionError(res, 409, 'The lender no longer has enough money.')
+        if (!lenderIsOwner) lender.res.money -= offer.amount
         borrower.res ||= {}
         borrower.res.money = Number(borrower.res.money || 0) + offer.amount
         state.loans.push({ id: offer.id, lender: offer.from, borrower: offer.to, amount: offer.amount, repayment: offer.repayment, dueAt: offer.dueAt, status: 'open' })
