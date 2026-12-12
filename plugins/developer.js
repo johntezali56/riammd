@@ -81,8 +81,19 @@ async function sendDeveloperMenu(sock, chatId, message, ctx) {
         `│ ${prefix}devmenu`,
         '│   Show this developer menu',
         '│',
-        '│ More developer tools will be added here',
-        '│ after they are adapted and tested.',
+        `│ ${prefix}carbon / ${prefix}cw <code>`,
+        '│   Render code as an image',
+        `│ ${prefix}run-js <code>`,
+        '│   Run JavaScript (owner only)',
+        `│ ${prefix}run-py <code>`,
+        '│   Run Python (requires python3)',
+        `│ ${prefix}getcmd <command>`,
+        `│ ${prefix}getfunc <function>`,
+        '│   Export command/function source',
+        `│ ${prefix}addcmd / ${prefix}delcmd`,
+        '│   Add or remove custom plugins',
+        `│ ${prefix}setenv <KEY> <value>`,
+        '│   Set approved options for next restart',
         '╰────────────────────'
     ].join('\n');
 
