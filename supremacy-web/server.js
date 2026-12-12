@@ -197,6 +197,8 @@ const UNITS = {
 }
 const LANDLOCKED = new Set(['Switzerland','Austria','Hungary','Czechia','Slovakia','Luxembourg','Belarus','Moldova','Serbia','North Macedonia','Kazakhstan','Uzbekistan','Afghanistan','Nepal','Mongolia','Mali','Bolivia','Ethiopia'])
 const normalize = value => String(value || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]/g, '')
+const COUNTRY_COORDS = {"unitedkingdom":{"lat":51.5,"lon":-0.1},"ireland":{"lat":53.3,"lon":-6.3},"france":{"lat":48.9,"lon":2.4},"spain":{"lat":40.4,"lon":-3.7},"portugal":{"lat":38.7,"lon":-9.1},"italy":{"lat":41.9,"lon":12.5},"germany":{"lat":52.5,"lon":13.4},"belgium":{"lat":50.8,"lon":4.4},"netherlands":{"lat":52.4,"lon":4.9},"luxembourg":{"lat":49.6,"lon":6.1},"switzerland":{"lat":46.9,"lon":7.4},"austria":{"lat":48.2,"lon":16.4},"hungary":{"lat":47.5,"lon":19},"czechia":{"lat":50.1,"lon":14.4},"slovakia":{"lat":48.1,"lon":17.1},"poland":{"lat":52.2,"lon":21},"denmark":{"lat":55.7,"lon":12.6},"norway":{"lat":59.9,"lon":10.7},"sweden":{"lat":59.3,"lon":18.1},"finland":{"lat":60.2,"lon":24.9},"iceland":{"lat":64.1,"lon":-21.9},"estonia":{"lat":59.4,"lon":24.8},"latvia":{"lat":56.9,"lon":24.1},"lithuania":{"lat":54.7,"lon":25.3},"belarus":{"lat":53.9,"lon":27.6},"ukraine":{"lat":50.5,"lon":30.5},"moldova":{"lat":47,"lon":28.9},"romania":{"lat":44.4,"lon":26.1},"bulgaria":{"lat":42.7,"lon":23.3},"serbia":{"lat":44.8,"lon":20.5},"croatia":{"lat":45.8,"lon":16},"slovenia":{"lat":46.1,"lon":14.5},"bosniaandherzegovina":{"lat":43.9,"lon":18.4},"montenegro":{"lat":42.4,"lon":19.3},"northmacedonia":{"lat":42,"lon":21.4},"albania":{"lat":41.3,"lon":19.8},"greece":{"lat":38,"lon":23.7},"turkey":{"lat":39.9,"lon":32.9},"russia":{"lat":55.8,"lon":37.6},"saudiarabia":{"lat":24.7,"lon":46.7},"iraq":{"lat":33.3,"lon":44.4},"iran":{"lat":35.7,"lon":51.4},"syria":{"lat":33.5,"lon":36.3},"israel":{"lat":31.8,"lon":35.2},"egypt":{"lat":30,"lon":31.2},"yemen":{"lat":15.4,"lon":44.2},"oman":{"lat":23.6,"lon":58.4},"unitedarabemirates":{"lat":24.5,"lon":54.4},"afghanistan":{"lat":34.5,"lon":69.2},"pakistan":{"lat":33.7,"lon":73.1},"india":{"lat":28.6,"lon":77.2},"bangladesh":{"lat":23.8,"lon":90.4},"srilanka":{"lat":6.9,"lon":79.9},"nepal":{"lat":27.7,"lon":85.3},"china":{"lat":39.9,"lon":116.4},"japan":{"lat":35.7,"lon":139.7},"southkorea":{"lat":37.6,"lon":127},"northkorea":{"lat":39,"lon":125.8},"mongolia":{"lat":47.9,"lon":106.9},"kazakhstan":{"lat":51.2,"lon":71.4},"uzbekistan":{"lat":41.3,"lon":69.2},"thailand":{"lat":13.8,"lon":100.5},"vietnam":{"lat":21,"lon":105.8},"indonesia":{"lat":-6.2,"lon":106.8},"philippines":{"lat":14.6,"lon":121},"malaysia":{"lat":3.1,"lon":101.7},"myanmar":{"lat":19.8,"lon":96.1},"morocco":{"lat":34,"lon":-6.8},"algeria":{"lat":36.8,"lon":3.1},"tunisia":{"lat":36.8,"lon":10.2},"libya":{"lat":32.9,"lon":13.2},"sudan":{"lat":15.6,"lon":32.5},"ethiopia":{"lat":9,"lon":38.7},"kenya":{"lat":-1.3,"lon":36.8},"tanzania":{"lat":-6.8,"lon":39.3},"nigeria":{"lat":9.1,"lon":7.5},"ghana":{"lat":5.6,"lon":-0.2},"ivorycoast":{"lat":6.8,"lon":-5.3},"senegal":{"lat":14.7,"lon":-17.5},"mali":{"lat":12.6,"lon":-8},"republicofthecongo":{"lat":-4.3,"lon":15.3},"angola":{"lat":-8.8,"lon":13.2},"southafrica":{"lat":-25.7,"lon":28.2},"mozambique":{"lat":-25.97,"lon":32.6},"madagascar":{"lat":-18.9,"lon":47.5},"cameroon":{"lat":3.9,"lon":11.5},"somalia":{"lat":2,"lon":45.3},"unitedstates":{"lat":38.9,"lon":-77},"canada":{"lat":45.4,"lon":-75.7},"mexico":{"lat":19.4,"lon":-99.1},"cuba":{"lat":23.1,"lon":-82.4},"brazil":{"lat":-15.8,"lon":-47.9},"argentina":{"lat":-34.6,"lon":-58.4},"chile":{"lat":-33.4,"lon":-70.7},"peru":{"lat":-12,"lon":-77},"colombia":{"lat":4.7,"lon":-74.1},"venezuela":{"lat":10.5,"lon":-66.9},"bolivia":{"lat":-16.5,"lon":-68.1},"australia":{"lat":-35.3,"lon":149.1},"newzealand":{"lat":-41.3,"lon":174.8}}
+const LANDLOCKED = new Set(['Switzerland','Austria','Hungary','Czechia','Slovakia','Luxembourg','Belarus','Moldova','Serbia','North Macedonia','Kazakhstan','Uzbekistan','Afghanistan','Nepal','Mongolia','Mali','Bolivia','Ethiopia'].map(normalize))
 const countryNames = [
 'United Kingdom','Ireland','France','Spain','Portugal','Italy','Germany','Belgium','Netherlands','Luxembourg','Switzerland','Austria','Hungary','Czechia','Slovakia','Poland','Denmark','Norway','Sweden','Finland','Iceland','Estonia','Latvia','Lithuania','Belarus','Ukraine','Moldova','Romania','Bulgaria','Serbia','Croatia','Slovenia','Bosnia and Herzegovina','Montenegro','North Macedonia','Albania','Greece','Turkey','Russia','Saudi Arabia','Iraq','Iran','Syria','Israel','Egypt','Yemen','Oman','United Arab Emirates','Afghanistan','Pakistan','India','Bangladesh','Sri Lanka','Nepal','China','Japan','South Korea','North Korea','Mongolia','Kazakhstan','Uzbekistan','Thailand','Vietnam','Indonesia','Philippines','Malaysia','Myanmar','Morocco','Algeria','Tunisia','Libya','Sudan','Ethiopia','Kenya','Tanzania','Nigeria','Ghana','Ivory Coast','Senegal','Mali','Republic of the Congo','Angola','South Africa','Mozambique','Madagascar','Cameroon','Somalia','United States','Canada','Mexico','Cuba','Brazil','Argentina','Chile','Peru','Colombia','Venezuela','Bolivia','Australia','New Zealand'
 ]
@@ -649,6 +651,86 @@ app.post('/api/actions/objective/claim', requireSession, async (req, res) => {
       res.json({ ok: true, message: 'Objective reward claimed.', reward: task.reward })
     })
   } catch (error) { console.error('[sup-web] objective claim:', error); if (!res.headersSent) actionError(res, 500, 'Could not claim objective.') }
+})
+
+
+function gameDistanceKm(a, b) {
+  const rad = value => value * Math.PI / 180
+  const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon)
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2
+  return 12742 * Math.asin(Math.sqrt(h))
+}
+function pairContains(list, a, b) {
+  return (list || []).some(pair => Array.isArray(pair) && pair.includes(a) && pair.includes(b))
+}
+app.post('/api/actions/war', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const state = doc.state
+      const target = String(req.body?.targetUser || '')
+      if (!state.players?.[req.sup.user] || !state.players?.[target] || target === req.sup.user) return actionError(res, 404, 'Choose another player in this campaign.')
+      if (pairContains(state.alliances, req.sup.user, target)) return actionError(res, 409, 'You must end your alliance before declaring war.')
+      state.wars ||= []
+      if (pairContains(state.wars, req.sup.user, target)) return actionError(res, 409, 'You are already at war.')
+      state.wars.push([req.sup.user, target])
+      const conflict = await saveActionState(req.sup.room, doc, state, res)
+      if (conflict) return
+      res.json({ ok: true, message: 'War declared. Both players will see the campaign update.' })
+    })
+  } catch (error) { console.error('[sup-web] declare war:', error); if (!res.headersSent) actionError(res, 500, 'Could not declare war.') }
+})
+app.post('/api/actions/move', requireSession, async (req, res) => {
+  try {
+    await withRoomLock(req.sup.room, async () => {
+      const doc = await Game.findById(req.sup.room).lean()
+      if (!doc?.state) return actionError(res, 404, 'Campaign not found.')
+      const state = doc.state
+      const player = state.players?.[req.sup.user]
+      if (!player) return actionError(res, 403, 'Choose a country before moving armies.')
+      const origin = normalize(req.body?.origin)
+      const destination = normalize(req.body?.destination)
+      const fromTerritory = state.territories?.[origin]
+      const toTerritory = state.territories?.[destination]
+      const fromCoords = COUNTRY_COORDS[origin], toCoords = COUNTRY_COORDS[destination]
+      if (!fromTerritory || fromTerritory.owner !== req.sup.user) return actionError(res, 403, 'You can only send armies from your own territory.')
+      if (!toTerritory || !fromCoords || !toCoords || origin === destination) return actionError(res, 400, 'Choose a valid, different destination.')
+      if (toTerritory.owner && toTerritory.owner !== req.sup.user) {
+        if (pairContains(state.alliances, req.sup.user, toTerritory.owner)) return actionError(res, 403, 'You cannot attack an ally.')
+        if (!pairContains(state.wars, req.sup.user, toTerritory.owner)) return actionError(res, 403, 'Declare war on the territory owner first.')
+      }
+      const units = req.body?.units
+      if (!units || typeof units !== 'object' || Array.isArray(units)) return actionError(res, 400, 'Select units to move.')
+      const selected = {}
+      for (const [unit, rawAmount] of Object.entries(units)) {
+        const amount = Number(rawAmount)
+        if (!UNITS[unit] || !Number.isInteger(amount) || amount < 0 || amount > 100000) return actionError(res, 400, 'Invalid unit quantity.')
+        if (amount > 0) selected[unit] = amount
+      }
+      if (!Object.keys(selected).length) return actionError(res, 400, 'Select at least one unit.')
+      const ships = Object.keys(selected).some(unit => UNITS[unit].branch === 'sea')
+      const landlocked = new Set(['Switzerland','Austria','Hungary','Czechia','Slovakia','Luxembourg','Belarus','Moldova','Serbia','North Macedonia','Kazakhstan','Uzbekistan','Afghanistan','Nepal','Mongolia','Mali','Bolivia','Ethiopia'].map(normalize))
+      if (ships && (landlocked.has(origin) || landlocked.has(destination))) return actionError(res, 400, 'Ships require coastal origin and destination territories.')
+      for (const [unit, amount] of Object.entries(selected)) if (Number(fromTerritory.troops?.[unit] || 0) < amount) return actionError(res, 400, 'Not enough ' + unit + ' stationed in ' + origin + '.')
+      const speed = Math.min(...Object.keys(selected).map(unit => UNITS[unit].vel || 1))
+      const distance = gameDistanceKm(fromCoords, toCoords)
+      const travelHours = distance / speed
+      const arriveAt = Date.now() + gameDuration(Number(state.speed || 6), travelHours)
+      fromTerritory.troops ||= {}
+      for (const [unit, amount] of Object.entries(selected)) {
+        fromTerritory.troops[unit] -= amount
+        if (fromTerritory.troops[unit] <= 0) delete fromTerritory.troops[unit]
+      }
+      state.armies ||= []
+      const id = Number(state.nextArmy || 1)
+      state.nextArmy = id + 1
+      state.armies.push({ id, owner: req.sup.user, from: origin, to: destination, units: selected, departAt: Date.now(), arriveAt })
+      const conflict = await saveActionState(req.sup.room, doc, state, res)
+      if (conflict) return
+      res.json({ ok: true, message: 'Army #' + id + ' is moving to ' + destination + '.', army: { id, from: origin, to: destination, arriveAt, distanceKm: Math.round(distance) } })
+    })
+  } catch (error) { console.error('[sup-web] army movement:', error); if (!res.headersSent) actionError(res, 500, 'Could not move army.') }
 })
 
 app.get('/api/preferences', requireSession, async (req, res) => {
