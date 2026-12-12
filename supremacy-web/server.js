@@ -76,6 +76,19 @@ async function requireSession(req, res, next) {
   }
 }
 
+const liveClients = new Set()
+app.get('/api/events', requireSession, (req, res) => {
+  res.status(200)
+  res.setHeader('Content-Type', 'text/event-stream')
+  res.setHeader('Cache-Control', 'no-cache, no-transform')
+  res.setHeader('Connection', 'keep-alive')
+  res.flushHeaders?.()
+  const client = { room: req.sup.room, user: req.sup.user, res }
+  liveClients.add(client)
+  res.write('event: ready\\ndata: {}\\n\\n')
+  req.on('close', () => liveClients.delete(client))
+})
+
 app.get('/healthz', (_req, res) => res.json({ ok: true, service: 'riam-supremacy-web' }))
 
 app.post('/api/pair', async (req, res) => {
@@ -649,6 +662,15 @@ app.put('/api/preferences', requireSession, async (_req, res) => {
 async function start() {
   await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 15000 })
   console.log('[sup-web] MongoDB connected')
+  try {
+    const stream = Game.watch([], { fullDocument: 'updateLookup' })
+    stream.on('change', change => {
+      const room = String(change.documentKey?._id || '')
+      if (!room) return
+      for (const client of liveClients) if (client.room === room) client.res.write('event: campaign\\ndata: {"updated":true}\\n\\n')
+    })
+    stream.on('error', error => console.error('[sup-web] live update stream:', error.message))
+  } catch (error) { console.error('[sup-web] live updates unavailable; browser polling remains enabled:', error.message) }
   app.listen(PORT, '0.0.0.0', () => console.log(`[sup-web] listening on ${PORT}`))
 }
 
