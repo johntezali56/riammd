@@ -44,7 +44,7 @@ async function aliveCommand(sock, chatId, message) {
             `> ${t.alive_runtime} ${botUptime}\n` +
             `> ${platformEmoji} ${t.alive_platform} ${host}\n` +
             `> ${t.alive_node} ${nodeVersion}\n\n` +
-            `📢 Channel: https://whatsapp.com/channel/0029Va8YUl50bIdtVMYnYd0E\n\n` +
+            `📢 Channel: https://whatsapp.com/channel/0029VbEYJOG3WHTVTHXXHf0r\n\n` +
             `*${settings.botName || "Riam-md"} ${t.alive_online}*\n\n` +
             `> ${t.alive_powered} ${settings.ownerName || "Héctor Manuel"} 👑`;
 
