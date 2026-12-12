@@ -1,12 +1,14 @@
 services:
   - type: web
-    name: riam-md
-    runtime: docker
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
+    name: riam-supremacy-web
+    runtime: node
+    plan: free
+    rootDir: ./supremacy-web
+    buildCommand: npm install
+    startCommand: npm start
     healthCheckPath: /healthz
     envVars:
-      - key: SESSION_ID
+      - key: MONGODB_URI
         sync: false
-      - key: OWNER_NUMBER
-        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
