@@ -570,10 +570,10 @@ async function renderHtml(html, width, height) {
     }
   }
 
-  console.error('[sg] browserless non disponibile:\n' + errors.join('\n'))
+  console.error('[sg] Browserless unavailable:\n' + errors.join('\n'))
   const all401 = statuses.length && statuses.every((x) => x === 401 || x === 403)
   browserlessDownReason = all401
-    ? 'chiave Browserless non valida o scaduta (401): requires un nuovo token da browserless.io'
+    ? 'Invalid or expired Browserless API key (401): obtain a new token from browserless.io'
     : errors.join(' | ').slice(0, 300)
   browserlessDownUntil = Date.now() + 10 * 60 * 1000
   throw new Error(browserlessDownReason)
@@ -610,7 +610,7 @@ async function sendCard(conn, m, card, mentions = []) {
   } catch (e) {
     reason = e?.message || String(e)
   }
-  const text = `🎖️ *${card.title}*${card.sub ? `\n_${card.sub}_` : ''}\n\n` + card.rows.map(([k, v]) => `• ${k}: *${v}*`).join('\n') + `\n\n⚠️ _Immagine non disponibile: ${reason.slice(0, 160)}_`
+  const text = `🎖️ *${card.title}*${card.sub ? `\n_${card.sub}_` : ''}\n\n` + card.rows.map(([k, v]) => `• ${k}: *${v}*`).join('\n') + `\n\n⚠️ _Image unavailable: ${reason.slice(0, 160)}_`
   return conn.sendMessage(m.chat, { text, mentions }, { quoted: m })
 }
 
@@ -703,7 +703,7 @@ async function loadWorld() {
   try {
     world = topo ? decodeTopology(topo) : null
   } catch (e) {
-    console.error('[sg] map non decodificabile:', e.message)
+    console.error('[sg] map could not be decoded:', e.message)
     world = null
   }
   return world
@@ -953,14 +953,14 @@ async function buildMapImage(conn, game) {
   cv.oy = HEAD_H + MAP_H
   cv.rect(0, 0, MAP_W, footH, hexRgb('#121821'))
   let kx = 28
-  for (const [label, col] of [['LIBERO', '#2f9e5b'], ['OCCUPATO', '#e63946'], ['NON GIOCABILE', '#2b3340']]) {
+  for (const [label, col] of [['AVAILABLE', '#2f9e5b'], ['OCCUPIED', '#e63946'], ['UNPLAYABLE', '#2b3340']]) {
     cv.rect(kx, 12, 16, 16, hexRgb(col))
     kx += 26 + cv.text(label, kx + 26, 14, 2, [195, 203, 211]) + 24
   }
   cv.line(kx, 20, kx + 40, 20, [255, 255, 255], 7, 3)
   cv.text('ESERCITO IN MARCIA', kx + 52, 14, 2, [195, 203, 211])
 
-  if (!activePlayers.length) cv.text('NESSUN GIOCATORE: USA .SG SCEGLI', 28, 56, 2, [141, 151, 161])
+  if (!activePlayers.length) cv.text('NO PLAYERS: USE .SUP CHOOSE', 28, 56, 2, [141, 151, 161])
   activePlayers.forEach((id, i) => {
     const x = 28 + (i % 4) * 392
     const y = 52 + Math.floor(i / 4) * 34
@@ -1042,7 +1042,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   } else {
     sub = commandAliases[sub] || sub
   }
-  const arg = selectedCountry && sub === 'choose' ? selectedCountry.name : tokens.join(' ')
+  const arg = selectedCountry && (sub === 'choose' || sub === 'info') ? selectedCountry.name : tokens.join(' ')
   let parts = tokens.join(' ').split('|').map((s) => s.trim())
   if (!selectedCountry) parts = raw.replace(/^\S+\s*/, '').split('|').map((s) => s.trim())
   const player = game.players[jid]
@@ -1187,11 +1187,11 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     }
 
     if (!target || target === jid || !game.players[target] || !owned(game, target).length) {
-      return reply(`❌ Mention a player who owns a country: ${p}sg ${sub} @utente`)
+      return reply(`❌ Mention a player who owns a country: ${p}sup ${sub} @player`)
     }
 
     if (sub === 'war') {
-      if (allied(game, jid, target)) return reply(`❌ You are allies: first use ${p}sg break @utente.`)
+      if (allied(game, jid, target)) return reply(`❌ You are allies: first use ${p}sup break @player.`)
       if (atWar(game, jid, target)) return reply('ℹ️ You are already at war.')
       game.wars.push([jid, target])
       saveDB()
@@ -1276,7 +1276,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
 
   if (sub === 'build') {
     const bKey = findBuilding(parts[0])
-    if (!bKey) return reply(`❌ Use: ${p}sg build <building> [| territory]\nBuildings: ${Object.keys(BUILDINGS).join(', ')}`)
+    if (!bKey) return reply(`❌ Use: ${p}sup build <building> [| territory]\nBuildings: ${Object.keys(BUILDINGS).join(', ')}`)
     const where = resolveTerritory(parts[1])
     if (where.error) return reply(where.error)
     const t = getTerritory(game, where.key)
@@ -1302,14 +1302,14 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     const words = parts[0].split(/\s+/).filter(Boolean)
     const n = parseInt(words.pop(), 10)
     const unitKey = findUnit(words.join(' '))
-    if (!unitKey || !Number.isFinite(n) || n < 1 || n > 1000) return reply(`❌ Use: ${p}sg recruit <units> <amount> [| territory]\nExample: ${p}sup recruit infantry 20`)
+    if (!unitKey || !Number.isFinite(n) || n < 1 || n > 1000) return reply(`❌ Use: ${p}sup recruit <units> <amount> [| territory]\nExample: ${p}sup recruit infantry 20`)
     const where = resolveTerritory(parts[1])
     if (where.error) return reply(where.error)
     const t = getTerritory(game, where.key)
     const unit = UNITS[unitKey]
 
     if (unit.req && level(t, unit.req[0]) < unit.req[1]) {
-      return reply(`❌ ${unit.name} requires *${BUILDINGS[unit.req[0]].name} level ${unit.req[1]}* in ${COUNTRY_MAP[where.key].name}.\nBuild it with ${p}sg build ${unit.req[0]}`)
+      return reply(`❌ ${unit.name} requires *${BUILDINGS[unit.req[0]].name} level ${unit.req[1]}* in ${COUNTRY_MAP[where.key].name}.\nBuild it with ${p}sup build ${unit.req[0]}`)
     }
 
     const cost = Object.fromEntries(Object.entries(unit.cost).map(([r, v]) => [r, v * n]))
@@ -1333,7 +1333,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     const from = RES.find((r) => r.startsWith(norm(tokens[0])))
     const to = RES.find((r) => r.startsWith(norm(tokens[1])))
     if (!from || !to || from === to || !Number.isFinite(qty) || qty <= 0) {
-      return reply(`❌ Use: ${p}sg trade <da> <a> <amount>\nResources: ${RES.join(', ')}\nExample: ${p}sg trade food money 100`)
+      return reply(`❌ Use: ${p}sup trade <da> <a> <amount>\nResources: ${RES.join(', ')}\nExample: ${p}sup trade food money 100`)
     }
     if ((player.res[from] || 0) < qty) return reply(`❌ You only have ${Math.floor(player.res[from] || 0)} ${from}.`)
     const gained = Math.floor(((qty * RES_VALUE[from]) / RES_VALUE[to]) * 0.9)
@@ -1346,7 +1346,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
 
   if (sub === 'move' || sub === 'attack') {
     const [unitsPart, destPart, originPart] = parts
-    if (!unitsPart || !destPart) return reply(`❌ Use: ${p}sg move infantry 10, cavalry 5 | France\nOr: ${p}sg move infantry 10 | France | Germany`)
+    if (!unitsPart || !destPart) return reply(`❌ Use: ${p}sup move infantry 10, cavalry 5 | France\nOr: ${p}sup move infantry 10 | France | Germany`)
 
     const units = {}
     for (const item of unitsPart.split(',').map((s) => s.trim()).filter(Boolean)) {
@@ -1378,7 +1378,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     const defender = destTerritory.owner
     if (defender && defender !== jid) {
       if (allied(game, jid, defender)) return reply(`🤝 *${dest.country.name}* belongs to your ally.`)
-      if (!atWar(game, jid, defender)) return reply(`❌ You are not at war with ${tag(defender)}. Declare war with ${p}sg war @player`, [defender])
+      if (!atWar(game, jid, defender)) return reply(`❌ You are not at war with ${tag(defender)}. Declare war with ${p}sup war @player`, [defender])
     }
 
     const duration = travelMs(game, originKey, dest.country.key, units)
