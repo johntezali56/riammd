@@ -7,8 +7,8 @@
   const $ = id => document.getElementById(id)
   const legacyPanels = [...app.querySelectorAll('.action-panel')]
   const take = selector => {
-    const node = app.querySelector(selector)
-    if (node) node.remove()
+    const node = document.querySelector(selector)
+    if (node && !shell.contains(node)) node.remove()
     return node
   }
 
@@ -268,10 +268,10 @@
   homeBottom.className = 'hud-home-bottom'
 
   const panelByChild = id => {
-    const el = app.querySelector('#' + id)
+    const el = document.getElementById(id)
     if (!el) return null
     const panel = el.closest('.action-panel, .progress-card, section') || el.parentElement
-    if (panel && panel !== app) panel.remove()
+    if (panel && panel !== app && !shell.contains(panel)) panel.remove()
     return panel
   }
 
@@ -429,7 +429,7 @@
   legacyPanels.forEach(panel => {
     if (!shell.contains(panel)) panel.remove()
   })
-  app.querySelectorAll('.action-panel').forEach(panel => {
+  document.querySelectorAll('.action-panel').forEach(panel => {
     if (!shell.contains(panel)) panel.remove()
   })
 
