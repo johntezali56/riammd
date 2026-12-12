@@ -150,7 +150,8 @@ const mongoGameSchema = new mongoose.Schema({
   state: { type: mongoose.Schema.Types.Mixed, required: true },
   updatedAt: { type: Date, default: Date.now }
 }, { collection: 'games', versionKey: false })
-const SupGame = mongoose.models.SupGame || mongoose.model('SupGame', mongoGameSchema)
+const mongoConn = mongoose.createConnection()
+const SupGame = mongoConn.model('SupGame', mongoGameSchema)
 
 const pairTokenSchema = new mongoose.Schema({
   hash: { type: String, required: true, unique: true },
@@ -159,17 +160,17 @@ const pairTokenSchema = new mongoose.Schema({
   expiresAt: { type: Date, required: true, index: { expires: 0 } },
   usedAt: { type: Date, default: null }
 }, { collection: 'sup_pair_tokens', versionKey: false })
-const SupPairToken = mongoose.models.SupPairToken || mongoose.model('SupPairToken', pairTokenSchema)
+const SupPairToken = mongoConn.model('SupPairToken', pairTokenSchema)
 
 let mongoReady = null
 const ensureMongo = async () => {
   if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is not configured on the bot server')
-  if (mongoose.connection.readyState === 1) return
-  if (!mongoReady) mongoReady = mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 15000 })
-  await mongoReady
+  if (mongoConn.readyState === 1) return
+  if (!mongoReady) mongoReady = mongoConn.openUri(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 15000 })
+  try { await mongoReady } catch (e) { mongoReady = null; throw e }
 }
 const saveDB = () => {
-  if (mongoose.connection.readyState === 1) {
+  if (mongoConn.readyState === 1) {
     return Promise.all(Object.entries(db.games).map(([chat, state]) =>
       SupGame.updateOne({ _id: chat }, { $set: { state, updatedAt: new Date() } }, { upsert: true })
     )).catch(e => console.error('[sup] MongoDB save failed:', e.message))
@@ -178,7 +179,6 @@ const saveDB = () => {
 }
 const loadedMongoRooms = new Set()
 async function ensureMongoGame(chat) {
-  if (!process.env.MONGODB_URI) return
   await ensureMongo()
   if (loadedMongoRooms.has(chat)) return
   const doc = await SupGame.findById(chat).lean()
