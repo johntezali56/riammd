@@ -6,7 +6,7 @@ const { bot, getPlugins, installPlugin, removePlugin } = require('../lib/pluginL
 const { hasOwnerPrivileges } = require('./plugin_manage');
 
 const ROOT = path.join(__dirname, '..');
-const EXTERNAL_DIR = path.join(ROOT, 'eplugins');
+const CUSTOM_DIR = path.join(ROOT, 'plugins');
 
 function ownerOnly(sock, message, ctx) {
   return hasOwnerPrivileges(ctx.senderId, message, sock.user?.id, ctx.sessionNumber);
@@ -90,10 +90,9 @@ bot({
     return sock.sendMessage(chatId, { text: '❌ Invalid plugin source. A bot({...}, handler) registration is required.' });
   }
 
-  fs.mkdirSync(EXTERNAL_DIR, { recursive: true });
-  const target = path.join(EXTERNAL_DIR, name + '.js');
+  const target = path.join(CUSTOM_DIR, 'custom_' + name + '.js');
   if (fs.existsSync(target)) {
-    return sock.sendMessage(chatId, { text: '❌ An external plugin named ' + name + ' already exists. Use .delcmd first.' });
+    return sock.sendMessage(chatId, { text: '❌ A custom plugin named ' + name + ' already exists. Use .delcmd first.' });
   }
 
   try {
@@ -127,13 +126,18 @@ bot({
   if (!name) return sock.sendMessage(chatId, { text: 'Usage: .delcmd <plugin command>' });
 
   const entry = getPlugins().find(item => item.command === name);
-  if (!entry || !entry.file || !entry.file.startsWith(EXTERNAL_DIR + path.sep)) {
-    return sock.sendMessage(chatId, { text: '❌ Only plugins inside eplugins/ can be deleted with this command.' });
+  if (!entry || !entry.file || !entry.file.startsWith(path.join(CUSTOM_DIR, 'custom_'))) {
+    return sock.sendMessage(chatId, { text: '❌ Only custom_ plugins created with .addcmd can be deleted here.' });
   }
 
   const removed = removePlugin(name);
+  if (removed) {
+    try { fs.unlinkSync(entry.file); } catch (error) {
+      return sock.sendMessage(chatId, { text: '⚠️ Command unregistered, but file deletion failed: ' + error.message });
+    }
+  }
   return sock.sendMessage(chatId, {
-    text: removed ? '✅ External plugin removed: ' + name : '❌ Plugin could not be removed.',
+    text: removed ? '✅ Custom plugin removed: ' + name : '❌ Plugin could not be removed.',
   });
 });
 
