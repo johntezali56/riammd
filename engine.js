@@ -192,20 +192,22 @@ async function handleConnectionUpdate(socket, update) {
             minute: '2-digit',
             hour12: true,
         }).format(now);
+        const appVersion = require('./package.json').version || 'unknown';
         const welcomeMessage = [
             '*╭━━〔 ' + String(settings.botName || 'RIAM-MD').toUpperCase() + ' 〕━━╮*',
             '*┃*',
-            '*┃ Status   : ONLINE ✅*',
-            '*┃ Bot      : ' + String(settings.botName || 'Riam-MD'),
-            '*┃ Prefix   : ' + String(settings.prefix || '.'),
-            '*┃ Mode     : ' + String(settings.commandMode || 'public').toUpperCase(),
-            '*┃ Library  : Baileys*',
-            '*┃ Plugins  : ' + pluginCount,
-            '*┃ Commands : ' + commandCount,
-            '*┃ Uptime   : ' + uptime,
-            '*┃ Time     : ' + time,
+            '*┃ STATUS   : ONLINE ✅*',
+            '*┃ BOT      : ' + String(settings.botName || 'Riam-MD'),
+            '*┃ VERSION  : v' + appVersion,
+            '*┃ PREFIX   : ' + String(settings.prefix || '.'),
+            '*┃ MODE     : ' + String(settings.commandMode || 'public').toUpperCase(),
+            '*┃ LIBRARY  : Baileys*',
+            '*┣━━━━━━━━━━━━━━━━━━━━*',
+            '*┃ PLUGINS  : ' + pluginCount,
+            '*┃ COMMANDS : ' + commandCount,
+            '*┃ UPTIME   : ' + uptime,
+            '*┃ TIME     : ' + time,
             '*╰━━━━━━━━━━━━━━━━━━━━╯*',
-            '> ' + String(settings.packname || 'RIAM-MD'),
         ].join('\\n');
         const startupImage = process.env.STARTUP_IMAGE_URL ||
             'https://raw.githubusercontent.com/johntezali56/UltraTech-MD/main/UltraCore/ultramd.jpg';
