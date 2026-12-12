@@ -182,7 +182,8 @@ async function deliverPhoneVerifications() {
     await SupPhoneVerification.updateOne({_id:item._id,deliveryStatus:'pending'},{$set:{deliveryStatus:'sent',sentAt:new Date(),codeToSend:null}})
    } catch(error) {
     console.error('[sup] WhatsApp verification delivery failed:',error.message)
-    await SupPhoneVerification.updateOne({_id:item._id},{$set:{deliveryStatus:'failed',codeToSend:null}})
+    const tries=Number(item.attempts||0)+1
+    await SupPhoneVerification.updateOne({_id:item._id},{$set:tries>=5?{deliveryStatus:'failed',codeToSend:null}:{deliveryStatus:'pending'},$inc:{attempts:1}})
    }
   }
  } catch(error) { console.error('[sup] verification queue error:',error.message) }
@@ -1229,12 +1230,10 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     const baseMatch = configuredWebUrl.match(/https?:\/\/[^\s"'\\]+/i)
     const base = baseMatch ? baseMatch[0].replace(/\/+$/, '') : ''
     if (!base) return reply('❌ The web app URL is not configured on the bot server (SUPREMACY_WEB_URL).')
-    let invite = await SupCampaignInvite.findOne({ room: chat, active: true }).lean()
-    if (!invite) {
-      const token = crypto.randomBytes(24).toString('base64url')
-      const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
-      invite = await SupCampaignInvite.create({ token, tokenHash, room: chat, active: true })
-    }
+    await SupCampaignInvite.updateMany({ room: chat, active: true }, { $set: { active: false } })
+    const token = crypto.randomBytes(24).toString('base64url')
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
+    const invite = await SupCampaignInvite.create({ token, tokenHash, room: chat, active: true })
     startVerificationPoller()
     return reply(`🌐 *RIAM SUPREMACY 888 — CAMPAIGN INVITE*\n\nEveryone in this campaign uses the same public link:\n${base}/?invite=${invite.token}\n\nPlayers create an account with their WhatsApp number, verify it through this bot, then set a password. Pin this link in the group.`)
   }
