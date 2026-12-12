@@ -580,7 +580,7 @@ async function settle(conn, chat) {
     }
   }
 
-  if (events.length) saveDB()
+  if (events.length) await saveDB()
   for (const msg of messages) {
     try { await conn.sendMessage(chat, { text: msg.text, mentions: msg.mentions }) } catch (e) { console.error('[sup] message delivery failed:', e.message) }
   }
