@@ -5,7 +5,7 @@
   if (!app || app.dataset.riamHudReady) return
   app.dataset.riamHudReady = '1'
   const $ = id => document.getElementById(id)
-  const legacyPanels = [...app.querySelectorAll('.action-panel')]
+  const legacyPanels = [...document.querySelectorAll('.action-panel')]
   const take = selector => {
     const node = document.querySelector(selector)
     if (node && !shell.contains(node)) node.remove()
@@ -13,81 +13,145 @@
   }
 
   const cleanMap = {
-    nitedkingdom: ['United Kingdom', 'gb', '826'],
-    unitedkingdom: ['United Kingdom', 'gb', '826'],
-    rance: ['France', 'fr', '250'],
-    france: ['France', 'fr', '250'],
-    spaln: ['Spain', 'es', '724'],
-    spain: ['Spain', 'es', '724'],
-    portgal: ['Portugal', 'pt', '620'],
-    portugal: ['Portugal', 'pt', '620'],
+    aghanistan: ['Afghanistan', 'af', '004'],
+    afghanistan: ['Afghanistan', 'af', '004'],
+    albania: ['Albania', 'al', '008'],
+    algeria: ['Algeria', 'dz', '012'],
+    angola: ['Angola', 'ao', '024'],
+    argentina: ['Argentina', 'ar', '032'],
+    astralia: ['Australia', 'au', '036'],
+    australia: ['Australia', 'au', '036'],
+    astria: ['Austria', 'at', '040'],
+    austria: ['Austria', 'at', '040'],
+    bangladesh: ['Bangladesh', 'bd', '050'],
+    belars: ['Belarus', 'by', '112'],
+    belarus: ['Belarus', 'by', '112'],
     belgim: ['Belgium', 'be', '056'],
     belgium: ['Belgium', 'be', '056'],
-    kenya: ['Kenya', 'ke', '404'],
-    italy: ['Italy', 'it', '380'],
-    germany: ['Germany', 'de', '276'],
-    netherlands: ['Netherlands', 'nl', '528'],
-    unitedstates: ['United States', 'us', '840'],
-    nitedstates: ['United States', 'us', '840'],
-    unitedarabemirates: ['United Arab Emirates', 'ae', '784'],
-    nitedarabemirates: ['United Arab Emirates', 'ae', '784'],
-    austria: ['Austria', 'at', '040'],
-    astria: ['Austria', 'at', '040'],
-    switzerland: ['Switzerland', 'ch', '756'],
-    luxembourg: ['Luxembourg', 'lu', '442'],
-    lxemborg: ['Luxembourg', 'lu', '442'],
-    finland: ['Finland', 'fi', '246'],
-    inland: ['Finland', 'fi', '246'],
-    lithuania: ['Lithuania', 'lt', '440'],
-    lithania: ['Lithuania', 'lt', '440'],
-    belarus: ['Belarus', 'by', '112'],
-    belars: ['Belarus', 'by', '112'],
-    ukraine: ['Ukraine', 'ua', '804'],
-    kraine: ['Ukraine', 'ua', '804'],
-    turkey: ['Turkey', 'tr', '792'],
-    trkey: ['Turkey', 'tr', '792'],
-    russia: ['Russia', 'ru', '643'],
-    rssia: ['Russia', 'ru', '643'],
-    saudiarabia: ['Saudi Arabia', 'sa', '682'],
-    sadiarabia: ['Saudi Arabia', 'sa', '682'],
-    afghanistan: ['Afghanistan', 'af', '004'],
-    aghanistan: ['Afghanistan', 'af', '004'],
-    southkorea: ['South Korea', 'kr', '410'],
-    sothkorea: ['South Korea', 'kr', '410'],
-    southafrica: ['South Africa', 'za', '710'],
-    sotharica: ['South Africa', 'za', '710'],
-    mozambique: ['Mozambique', 'mz', '508'],
-    mozambiqe: ['Mozambique', 'mz', '508'],
-    uganda: ['Uganda', 'ug', '800'],
-    ganda: ['Uganda', 'ug', '800'],
-    tanzania: ['Tanzania', 'tz', '834'],
-    tunisia: ['Tunisia', 'tn', '788'],
-    tnisia: ['Tunisia', 'tn', '788'],
-    sudan: ['Sudan', 'sd', '729'],
-    sdan: ['Sudan', 'sd', '729'],
-    republicofthecongo: ['Republic of the Congo', 'cg', '178'],
-    repblicothecongo: ['Republic of the Congo', 'cg', '178'],
-    australia: ['Australia', 'au', '036'],
-    astralia: ['Australia', 'au', '036'],
-    peru: ['Peru', 'pe', '604'],
-    per: ['Peru', 'pe', '604'],
-    venezuela: ['Venezuela', 've', '862'],
-    venezela: ['Venezuela', 've', '862'],
-    cuba: ['Cuba', 'cu', '192'],
-    cba: ['Cuba', 'cu', '192'],
-    northmacedonia: ['North Macedonia', 'mk', '807'],
+    bolivia: ['Bolivia', 'bo', '068'],
     bosniaandherzegovina: ['Bosnia and Herzegovina', 'ba', '070'],
-    china: ['China', 'cn', '156'],
-    india: ['India', 'in', '356'],
     brazil: ['Brazil', 'br', '076'],
-    japan: ['Japan', 'jp', '392'],
+    blgaria: ['Bulgaria', 'bg', '100'],
+    bulgaria: ['Bulgaria', 'bg', '100'],
+    cameroon: ['Cameroon', 'cm', '120'],
     canada: ['Canada', 'ca', '124'],
-    poland: ['Poland', 'pl', '616'],
-    sweden: ['Sweden', 'se', '752'],
-    norway: ['Norway', 'no', '578'],
+    chad: ['Chad', 'td', '148'],
+    chile: ['Chile', 'cl', '152'],
+    china: ['China', 'cn', '156'],
+    colombia: ['Colombia', 'co', '170'],
+    cotedivoire: ['Ivory Coast', 'ci', '384'],
+    ivorycoast: ['Ivory Coast', 'ci', '384'],
+    croatia: ['Croatia', 'hr', '191'],
+    cba: ['Cuba', 'cu', '192'],
+    cuba: ['Cuba', 'cu', '192'],
+    czechia: ['Czechia', 'cz', '203'],
+    czechrepublic: ['Czechia', 'cz', '203'],
+    democraticrepublicofthecongo: ['DR Congo', 'cd', '180'],
+    drcongo: ['DR Congo', 'cd', '180'],
+    denmark: ['Denmark', 'dk', '208'],
+    ecuador: ['Ecuador', 'ec', '218'],
     egypt: ['Egypt', 'eg', '818'],
+    estonia: ['Estonia', 'ee', '233'],
+    ethiopia: ['Ethiopia', 'et', '231'],
+    inland: ['Finland', 'fi', '246'],
+    finland: ['Finland', 'fi', '246'],
+    rance: ['France', 'fr', '250'],
+    france: ['France', 'fr', '250'],
+    germany: ['Germany', 'de', '276'],
+    ghana: ['Ghana', 'gh', '288'],
+    greece: ['Greece', 'gr', '300'],
+    hngary: ['Hungary', 'hu', '348'],
+    hungary: ['Hungary', 'hu', '348'],
+    iceland: ['Iceland', 'is', '352'],
+    india: ['India', 'in', '356'],
+    indonesia: ['Indonesia', 'id', '360'],
+    iran: ['Iran', 'ir', '364'],
+    iraq: ['Iraq', 'iq', '368'],
+    ireland: ['Ireland', 'ie', '372'],
+    israel: ['Israel', 'il', '376'],
+    italy: ['Italy', 'it', '380'],
+    japan: ['Japan', 'jp', '392'],
+    jordan: ['Jordan', 'jo', '400'],
+    kazakhstan: ['Kazakhstan', 'kz', '398'],
+    kenya: ['Kenya', 'ke', '404'],
+    latvia: ['Latvia', 'lv', '428'],
+    libya: ['Libya', 'ly', '434'],
+    lithania: ['Lithuania', 'lt', '440'],
+    lithuania: ['Lithuania', 'lt', '440'],
+    lxemborg: ['Luxembourg', 'lu', '442'],
+    luxembourg: ['Luxembourg', 'lu', '442'],
+    madagascar: ['Madagascar', 'mg', '450'],
+    malaysia: ['Malaysia', 'my', '458'],
+    mali: ['Mali', 'ml', '466'],
+    mexico: ['Mexico', 'mx', '484'],
+    moldova: ['Moldova', 'md', '498'],
+    montenegro: ['Montenegro', 'me', '499'],
+    morocco: ['Morocco', 'ma', '504'],
+    mozambiqe: ['Mozambique', 'mz', '508'],
+    mozambique: ['Mozambique', 'mz', '508'],
+    myanmar: ['Myanmar', 'mm', '104'],
+    namibia: ['Namibia', 'na', '516'],
+    netherlands: ['Netherlands', 'nl', '528'],
+    newzealand: ['New Zealand', 'nz', '554'],
+    niger: ['Niger', 'ne', '562'],
     nigeria: ['Nigeria', 'ng', '566'],
-    ethiopia: ['Ethiopia', 'et', '231']
+    northkorea: ['North Korea', 'kp', '408'],
+    northmacedonia: ['North Macedonia', 'mk', '807'],
+    norway: ['Norway', 'no', '578'],
+    oman: ['Oman', 'om', '512'],
+    pakistan: ['Pakistan', 'pk', '586'],
+    per: ['Peru', 'pe', '604'],
+    peru: ['Peru', 'pe', '604'],
+    philippines: ['Philippines', 'ph', '608'],
+    poland: ['Poland', 'pl', '616'],
+    portgal: ['Portugal', 'pt', '620'],
+    portugal: ['Portugal', 'pt', '620'],
+    repblicothecongo: ['Republic of the Congo', 'cg', '178'],
+    republicofthecongo: ['Republic of the Congo', 'cg', '178'],
+    romania: ['Romania', 'ro', '642'],
+    rssia: ['Russia', 'ru', '643'],
+    russia: ['Russia', 'ru', '643'],
+    sadiarabia: ['Saudi Arabia', 'sa', '682'],
+    saudiarabia: ['Saudi Arabia', 'sa', '682'],
+    senegal: ['Senegal', 'sn', '686'],
+    serbia: ['Serbia', 'rs', '688'],
+    slovakia: ['Slovakia', 'sk', '703'],
+    slovenia: ['Slovenia', 'si', '705'],
+    somalia: ['Somalia', 'so', '706'],
+    sotharica: ['South Africa', 'za', '710'],
+    southafrica: ['South Africa', 'za', '710'],
+    sothkorea: ['South Korea', 'kr', '410'],
+    southkorea: ['South Korea', 'kr', '410'],
+    spaln: ['Spain', 'es', '724'],
+    spain: ['Spain', 'es', '724'],
+    sdan: ['Sudan', 'sd', '729'],
+    sudan: ['Sudan', 'sd', '729'],
+    sweden: ['Sweden', 'se', '752'],
+    switzerland: ['Switzerland', 'ch', '756'],
+    syria: ['Syria', 'sy', '760'],
+    tanzania: ['Tanzania', 'tz', '834'],
+    thailand: ['Thailand', 'th', '764'],
+    tnisia: ['Tunisia', 'tn', '788'],
+    tunisia: ['Tunisia', 'tn', '788'],
+    trkey: ['Turkey', 'tr', '792'],
+    turkey: ['Turkey', 'tr', '792'],
+    ganda: ['Uganda', 'ug', '800'],
+    uganda: ['Uganda', 'ug', '800'],
+    kraine: ['Ukraine', 'ua', '804'],
+    ukraine: ['Ukraine', 'ua', '804'],
+    nitedarabemirates: ['United Arab Emirates', 'ae', '784'],
+    unitedarabemirates: ['United Arab Emirates', 'ae', '784'],
+    nitedkingdom: ['United Kingdom', 'gb', '826'],
+    unitedkingdom: ['United Kingdom', 'gb', '826'],
+    nitedstates: ['United States', 'us', '840'],
+    unitedstates: ['United States', 'us', '840'],
+    uzbekistan: ['Uzbekistan', 'uz', '860'],
+    venezela: ['Venezuela', 've', '862'],
+    venezuela: ['Venezuela', 've', '862'],
+    vietnam: ['Vietnam', 'vn', '704'],
+    yemen: ['Yemen', 'ye', '887'],
+    zambia: ['Zambia', 'zm', '894'],
+    zimbabwe: ['Zimbabwe', 'zw', '716']
   }
 
   const normKey = key => String(key || '').toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -98,7 +162,7 @@
       .replace(/([a-z])([A-Z])/g, '$1 $2')
       .replaceAll('_', ' ')
       .replaceAll('-', ' ')
-      .replace(/\b\w/g, c => c.toUpperCase())
+      .replace(/\w/g, c => c.toUpperCase())
   }
   const iso = key => cleanMap[normKey(key)]?.[1] || ''
   const isoNum = key => cleanMap[normKey(key)]?.[2] || ''
@@ -322,7 +386,7 @@
   if (world) {
     world.classList.add('hud-card', 'hud-content-card')
     const h = world.querySelector('h2')
-    if (h) h.textContent = 'Territory Status · Live Data'
+    if (h) h.textContent = 'Territory Status · Live Data (A–Z)'
     pages.get('World Map').append(world)
   }
 
@@ -359,7 +423,7 @@
 
   const transfer = take('#transfer-form')
   const loan = take('#loan-form')
-  const loanList = app.querySelector('#loan-list') || $('loan-list')
+  const loanList = document.getElementById('loan-list')
   const loans = loanList?.parentElement
   const social = take('#social-message')
   if (loans) loans.remove()
@@ -377,7 +441,7 @@
 
   const move = take('#move-form')
   const war = take('#war-form')
-  const armyList = app.querySelector('#army-list') || $('army-list')
+  const armyList = document.getElementById('army-list')
   const army = armyList?.parentElement
   const militaryMessage = take('#military-message')
   if (army) army.remove()
@@ -467,6 +531,27 @@
   }
 
   let isDecoratingList = false
+  const sortSelectOptions = () => {
+    document.querySelectorAll('#build-territory, #recruit-territory, #move-origin, #move-destination, #war-player, #diplomacy-player, #transfer-player, #loan-player, #grant-player, #level-player').forEach(sel => {
+      const opts = [...sel.options]
+      if (opts.length < 2) return
+      opts.forEach(o => {
+        if (o.value && !o.dataset.cleaned) {
+          o.dataset.cleaned = '1'
+          if (sel.id.includes('territory') || sel.id.includes('origin') || sel.id.includes('destination')) {
+            o.textContent = title(o.value)
+          }
+        }
+      })
+      const sorted = opts.slice().sort((a, b) => a.textContent.localeCompare(b.textContent))
+      if (sorted.some((o, i) => o !== opts[i])) {
+        const cur = sel.value
+        sorted.forEach(o => sel.appendChild(o))
+        if (cur) sel.value = cur
+      }
+    })
+  }
+
   const decorateTerritoryRows = () => {
     if (!mapList || isDecoratingList) return
     isDecoratingList = true
@@ -481,6 +566,7 @@
         const rawKey = row.dataset.rawKey || span?.textContent || ''
         if (!row.dataset.rawKey && rawKey) row.dataset.rawKey = rawKey
         const cleanName = title(row.dataset.rawKey)
+        row.dataset.cleanName = cleanName
         const code = iso(row.dataset.rawKey)
         if (span && span.dataset.cleaned !== '1') {
           span.dataset.cleaned = '1'
@@ -493,8 +579,13 @@
           small.style.border = status === 'YOUR NATION' ? '1px solid #22c55e' : status === 'OCCUPIED' ? '1px solid #ef4444' : '1px solid #334155'
         }
       })
+      const sorted = rows.slice().sort((a, b) => (a.dataset.cleanName || '').localeCompare(b.dataset.cleanName || ''))
+      if (sorted.some((r, i) => r !== rows[i])) {
+        sorted.forEach(row => mapList.appendChild(row))
+      }
       const badge = mapScreen.querySelector('#hud-map-held')
       if (badge) badge.textContent = ownCount + ' TERRITORIES'
+      sortSelectOptions()
     } finally {
       isDecoratingList = false
     }
@@ -603,6 +694,7 @@
     }
     updateResources(data)
     decorateTerritoryRows()
+    sortSelectOptions()
   }
 
   window.riamNavigate = setPage
@@ -783,6 +875,7 @@
     new MutationObserver(decorateTerritoryRows).observe(mapList, { childList: true, subtree: true })
     decorateTerritoryRows()
   }
+  sortSelectOptions()
 
   const hash = decodeURIComponent(location.hash.slice(1))
   const initial = navItems.find(([name]) => name.toLowerCase().replaceAll(' ', '-').replaceAll('&', 'and') === hash)?.[0] || 'Home'
