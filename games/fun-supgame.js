@@ -149,7 +149,7 @@ const saveDB = () => {
 
 function getGame(chat) {
   if (!db.games[chat]) {
-    db.games[chat] = { speed: DEFAULT_SPEED, players: {}, territories: {}, armies: [], nextArmy: 1, alliances: [], wars: [], proposals: [] }
+    db.games[chat] = { speed: DEFAULT_SPEED, players: {}, territorieses: {}, armies: [], nextArmy: 1, alliances: [], wars: [], proposals: [] }
   }
   const g = db.games[chat]
   g.wars ||= []
@@ -283,7 +283,7 @@ function resolveArmy(game, army) {
   const homeKey = () => (owned(game, owner).includes(army.from) ? army.from : owned(game, owner)[0])
 
   if (!player || !homeKey()) {
-    return { text: `💀 The army of ${tag(owner)} heading to *${dest.name}* has disbanded: it no longer againstls any territories.`, mentions }
+    return { text: `💀 The army of ${tag(owner)} heading to *${dest.name}* has disbanded: it no longer controls any territories.`, mentions }
   }
 
   const t = getTerritory(game, army.to)
@@ -355,7 +355,7 @@ const LEGACY_COUNTRY_KEYS = {
   "italia": "italy",
   "germania": "germany",
   "belgio": "belgium",
-  "paesibassi": "netherlands",
+  "countriesbassi": "netherlands",
   "lussemburgo": "luxembourg",
   "svizzera": "switzerland",
   "ungheria": "hungary",
