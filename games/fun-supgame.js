@@ -1021,8 +1021,7 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
   await settle(conn, chat)
 
   const raw = String(text || '').trim()
-  const tokens = raw.split(/\s+/).filter(Boolean)
-  let sub = (tokens.shift() || '').toLowerCase()
+  const tokens = raw.split(/\\s+/).filter(Boolean)
   const commandAliases = {
     countries: 'countries', map: 'map', list: 'list', units: 'units',
     buildings: 'buildings', constructions: 'constructions', choose: 'choose', leaderboard: 'leaderboard',
@@ -1031,29 +1030,29 @@ const runSupremacy = async (m, { conn, text, usedPrefix, isAdmin, isOwner }) => 
     move: 'move', attack: 'attack', alliance: 'alliance', accept: 'accept',
     break: 'break', war: 'war', peace: 'peace'
   }
+  let sub = ''
   let selectedCountry = null
-  let possibleCountry = {}
   let countryTokenCount = 0
   for (let count = Math.min(tokens.length, 4); count > 0; count--) {
     const candidate = findCountry(tokens.slice(0, count).join(' '))
     if (candidate.country) {
-      possibleCountry = candidate
+      selectedCountry = candidate.country
       countryTokenCount = count
       break
     }
   }
-  if (possibleCountry.country) {
-    selectedCountry = possibleCountry.country
+  if (selectedCountry) {
     tokens.splice(0, countryTokenCount)
     sub = (tokens.shift() || 'info').toLowerCase()
     if (sub === 'status' || sub === 'info') sub = 'info'
     else sub = commandAliases[sub] || sub
   } else {
+    sub = (tokens.shift() || '').toLowerCase()
     sub = commandAliases[sub] || sub
   }
   const arg = selectedCountry && (sub === 'choose' || sub === 'info') ? selectedCountry.name : tokens.join(' ')
   let parts = tokens.join(' ').split('|').map((s) => s.trim())
-  if (!selectedCountry) parts = raw.replace(/^\S+\s*/, '').split('|').map((s) => s.trim())
+  if (!selectedCountry) parts = raw.replace(/^\\S+\\s*/, '').split('|').map((s) => s.trim())
   const player = game.players[jid]
   const hasEmpire = Boolean(player && owned(game, jid).length)
   const target = m.mentionedJid?.[0] || m.quoted?.sender
